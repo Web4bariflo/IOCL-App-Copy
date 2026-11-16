@@ -621,6 +621,7 @@ export default function WastewaterScreen() {
   // Toggle states - UI kept unchanged
 
   const [solenoidActive, setSolenoidActive] = useState(false);
+  const [flowSensorActive, setFlowSensorActive] = useState(false);
 
   const [inletPumpActive, setInletPumpActive] = useState(false);
 
@@ -1244,6 +1245,17 @@ export default function WastewaterScreen() {
   );
 
 
+
+// Flow sensors                                          // ← ADD THIS BLOCK
+const flowSensors = equipment.filter(
+  (item: any) =>
+    item.equipment_type === 'Flow Sensor' ||
+    item.equipment_type === 'Flow Sensors'
+);
+
+
+
+
   // Inlet pump
 
   const inletPump = equipment.find(
@@ -1679,6 +1691,91 @@ export default function WastewaterScreen() {
           })}
 
         </View>
+
+        {/* ========== FLOW SENSOR ========== */}
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={styles.row}>
+              <MaterialCommunityIcons
+                name="water-pump"
+                size={26}
+                color="#1e88e5"
+              />
+
+              <View style={{ marginLeft: 12 }}>
+                <Text style={styles.sectionTitle}>
+                  Flow Sensor
+                </Text>
+
+                <Text style={styles.sectionSub}>
+                  {flowSensors.length} Sensor
+                  {flowSensors.length !== 1 ? 's' : ''}
+                </Text>
+              </View>
+            </View>
+
+            <Toggle
+              active={
+                flowSensors.some(
+                  (sensor: any) =>
+                    String(sensor.status).toUpperCase() ===
+                    'ACTIVE'
+                )
+              }
+              onPress={() =>
+                setFlowSensorActive(!flowSensorActive)
+              }
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          {flowSensors.map((sensor: any) => {
+            const isOn =
+              String(sensor.current_state).toUpperCase() ===
+              'ON';
+
+            return (
+              <View
+                style={styles.itemRow}
+                key={sensor.id}
+              >
+                <Text style={styles.itemLabel}>
+                  {sensor.name}
+                </Text>
+
+                <View style={styles.statusRight}>
+                  <Text
+                    style={[
+                      styles.statusText,
+                      {
+                        color: isOn
+                          ? '#2e7d32'
+                          : '#616161',
+                      },
+                    ]}
+                  >
+                    {isOn ? 'Open' : 'Closed'}
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.dot,
+                      {
+                        backgroundColor: isOn
+                          ? '#2e7d32'
+                          : '#9e9e9e',
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+
+        {/* ========== INLET PUMP 1 ========== */}
 
 
         {/* ========== INLET PUMP 1 ========== */}
@@ -3226,6 +3323,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
 
   },
+
+  
 
 
 });
