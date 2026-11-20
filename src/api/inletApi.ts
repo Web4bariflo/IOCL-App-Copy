@@ -593,82 +593,29 @@ export const getEquipmentManualLogs = async (equipmentId: number, stageId: numbe
 
 //==============================
 
-
 export const getStageStatus = async (stageId: number) => {
-
   try {
-
     const token = await AsyncStorage.getItem('accessToken');
 
-
-    console.log('API BASE URL:', BASE_URL);
-
-    console.log('Stage ID:', stageId);
-
-    console.log('Token exists:', !!token);
-
-
     const response = await axios.get(
-
       `${BASE_URL}/treatment-process/stages/${stageId}/status/`,
-
       {
-
         headers: {
-
           Authorization: `Bearer ${token}`,
-
         },
-
       }
-
     );
-
-
-    console.log(
-
-      'Stage Status API Response:',
-
-      JSON.stringify(response.data, null, 2)
-
-    );
-
 
     return response.data;
 
   } catch (error: any) {
-
     console.log(
-
-      'Stage Status API Status:',
-
-      error.response?.status
-
-    );
-
-
-    console.log(
-
       'Stage Status API Error:',
-
-      error.response?.data
-
+      error.response?.data || error.message
     );
-
-
-    console.log(
-
-      'Stage Status API Message:',
-
-      error.message
-
-    );
-
 
     throw error;
-
   }
-
 };
 
 

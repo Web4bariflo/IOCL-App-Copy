@@ -569,7 +569,17 @@
 
 
 
-import React, { useCallback, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useState,
+} from 'react';
+import {
+  connectHeartbeatMqtt,
+  HeartbeatStatus,
+} from '@/api/mqttHeartbeat';
+
+import { CustomSnackBarContext } from '@/contexts/CustomSnackBarContext';
 
 import {
 
@@ -615,9 +625,25 @@ import {
 
 } from '@/api/inletApi';
 
+const getApiErrorMessage = (error: any): string => {
+  const data = error?.response?.data;
+
+  if (typeof data === 'string') {
+    return data;
+  }
+
+  return (
+    data?.message ||
+    data?.detail ||
+    data?.error ||
+    error?.message ||
+    'Something went wrong. Please try again.'
+  );
+};
 
 export default function WastewaterScreen() {
 
+  const { showSnackBar } = useContext(CustomSnackBarContext);
   // Toggle states - UI kept unchanged
 
   const [solenoidActive, setSolenoidActive] = useState(false);
@@ -638,182 +664,79 @@ export default function WastewaterScreen() {
 
   // Automatic Process data from API
 
-  const automaticProcesses = stageData?.processes || [];
+const automaticProcesses = stageData?.timeline || [];
 
 
   const [processLogs, setProcessLogs] = useState<any[]>([]);
 
 
-  // Fetch Waste Water stage status
+  const [heartbeatStatus, setHeartbeatStatus] =
+  useState<HeartbeatStatus>('OFFLINE');
+
+  // MQTT Heartbeat Connection
+useFocusEffect(
+  useCallback(() => {
+
+    console.log('Connecting MQTT Heartbeat...');
+
+    const disconnect = connectHeartbeatMqtt(
+      (status: HeartbeatStatus) => {
+
+        console.log('Controller Heartbeat Status:', status);
+
+        setHeartbeatStatus(status);
+
+      }
+    );
+
+    return () => {
+
+      console.log('Disconnecting MQTT Heartbeat...');
+
+      disconnect();
+
+      setHeartbeatStatus('OFFLINE');
+
+    };
+
+  }, [])
+);
+
+
 
   const fetchStageStatus = useCallback(async () => {
+  try {
+    const stageId = await AsyncStorage.getItem('selectedStageId');
 
-    try {
+    if (!stageId) return;
 
-      // Get Waste Water stage ID
+    const numericStageId = Number(stageId);
 
-      const stageId = await AsyncStorage.getItem(
+    if (isNaN(numericStageId)) return;
 
-        'selectedStageId'
+    const response = await getStageStatus(numericStageId);
 
-      );
+    if (response?.success && response?.data) {
+      setStageData(response.data);
 
+      const stageStatus = String(
+        response.data?.status || ''
+      ).toUpperCase();
 
-      console.log('================================');
-
-      console.log(
-
-        'Stored Waste Water Stage ID:',
-
-        stageId
-
-      );
-
-      console.log('================================');
-
-
-      if (!stageId) {
-
-        console.log(
-
-          '❌ Waste Water Stage ID not found in AsyncStorage'
-
-        );
-
-        return;
-
+      if (stageStatus === 'RUNNING') {
+        setIsSystemRunning(true);
+      } else if (stageStatus === 'COMPLETED') {
+        setIsSystemRunning(false);
       }
-
-
-      const numericStageId = Number(stageId);
-
-
-      if (isNaN(numericStageId)) {
-
-        console.log(
-
-          '❌ Invalid Stage ID:',
-
-          stageId
-
-        );
-
-        return;
-
-      }
-
-
-      console.log(
-
-        'Calling Stage Status API with ID:',
-
-        numericStageId
-
-      );
-
-
-      const response = await getStageStatus(
-
-        numericStageId
-
-      );
-
-
-      console.log(
-
-        'Full Stage Status Response:',
-
-        JSON.stringify(response, null, 2)
-
-      );
-
-
-      if (
-
-        response?.success &&
-
-        response?.data
-
-      ) {
-
-        console.log(
-
-          '✅ Waste Water Stage data received'
-
-        );
-
-
-        setStageData(response.data);
-
-
-        const stageStatus = String(
-
-          response.data?.status || ''
-
-        ).toUpperCase();
-
-
-        console.log(
-
-          'Current Stage Status:',
-
-          stageStatus
-
-        );
-
-
-        if (stageStatus === 'RUNNING') {
-
-          setIsSystemRunning(true);
-
-        } else if (stageStatus === 'COMPLETED') {
-
-          setIsSystemRunning(false);
-
-        }
-
-
-        console.log(
-
-          'Equipment:',
-
-          JSON.stringify(
-
-            response.data.equipment,
-
-            null,
-
-            2
-
-          )
-
-        );
-
-      }
-
-      else {
-
-        console.log(
-
-          '❌ API success is false or data is missing'
-
-        );
-
-      }
-
-    } catch (error: any) {
-
-      console.log(
-
-        '❌ Fetch Waste Water Stage Status Error:',
-
-        error
-
-      );
-
     }
 
-  }, []);
+  } catch (error: any) {
+    console.log(
+      'Stage Status Fetch Error:',
+      error.response?.data || error.message
+    );
+  }
+}, []);
 
 
   const fetchStageProcessLogs = useCallback(async () => {
@@ -896,150 +819,210 @@ export default function WastewaterScreen() {
   }, []);
 
 
-
-
-  const handleStartSystem = async () => {
-
-    try {
-
-      // Prevent multiple clicks
-
-      if (isSystemRunning) {
-
-        return;
-
-      }
-
-
-      const stageId = await AsyncStorage.getItem(
-
-        'selectedStageId'
-
-      );
-
-
-
-      console.log(
-
-        'Start System - Stage ID:',
-
-        stageId
-
-      );
-
-
-      if (!stageId) {
-
-        console.log(
-
-          '❌ Waste Water Stage ID not found'
-
-        );
-
-        return;
-
-      }
-
-
-      const numericStageId = Number(stageId);
-
-
-      if (isNaN(numericStageId)) {
-
-        console.log(
-
-          '❌ Invalid Stage ID:',
-
-          stageId
-
-        );
-
-        return;
-
-      }
-
-
-      console.log(
-
-        '🚀 Starting Treatment Stage:',
-
-        numericStageId
-
-      );
-
-
-      const response = await startTreatmentStage(
-
-        numericStageId
-
-      );
-
-
-      console.log(
-
-        '✅ Start System Response:',
-
-        JSON.stringify(
-
-          response,
-
-          null,
-
-          2
-
-        )
-
-      );
-
-
-      if (response?.success) {
-
-        const status = String(
-
-          response.data?.status || ''
-
-        ).toUpperCase();
-
-
-        console.log(
-
-          'Stage Status After Start:',
-
-          status
-
-        );
-
-
-        // Disable button while stage is running
-
-        if (status === 'RUNNING') {
-
-          setIsSystemRunning(true);
-
-        }
-
-
-        // Get latest stage data
-
-        await fetchStageStatus();
-
-      }
-
-    } catch (error: any) {
-
-      console.log(
-
-        '❌ Start System Error:',
-
-        error.response?.data ||
-
-        error.message
-
-      );
-
+const handleStartSystem = async () => {
+  try {
+    if (isSystemRunning) {
+      return;
     }
 
-  };
+    const stageId = await AsyncStorage.getItem('selectedStageId');
+
+    if (!stageId) {
+      showSnackBar('Wastewater Stage ID not found.', 'error');
+      return;
+    }
+
+    const numericStageId = Number(stageId);
+
+    if (isNaN(numericStageId)) {
+      showSnackBar('Invalid Wastewater Stage ID.', 'error');
+      return;
+    }
+
+    const response = await startTreatmentStage(numericStageId);
+
+    console.log(
+      'Start System API Response:',
+      JSON.stringify(response, null, 2)
+    );
+
+    if (response?.success === true) {
+      const status = String(
+        response.data?.status || ''
+      ).toUpperCase();
+
+      if (status === 'RUNNING') {
+        setIsSystemRunning(true);
+      }
+
+      showSnackBar(
+        response.message ||
+        response.data?.message ||
+        'Treatment stage started successfully!',
+        'success'
+      );
+
+      await fetchStageStatus();
+    } else {
+      showSnackBar(
+        response?.message ||
+        response?.data?.message ||
+        'Failed to start treatment stage.',
+        'error'
+      );
+    }
+  } catch (error: any) {
+    console.log(
+      'Start System Error:',
+      error.response?.data || error.message
+    );
+
+    showSnackBar(getApiErrorMessage(error), 'error');
+  }
+};
+
+  // const handleStartSystem = async () => {
+
+  //   try {
+
+  //     // Prevent multiple clicks
+
+  //     if (isSystemRunning) {
+
+  //       return;
+
+  //     }
+
+
+  //     const stageId = await AsyncStorage.getItem(
+
+  //       'selectedStageId'
+
+  //     );
+
+
+
+  //     console.log(
+
+  //       'Start System - Stage ID:',
+
+  //       stageId
+
+  //     );
+
+
+  //     if (!stageId) {
+
+  //       console.log(
+
+  //         '❌ Waste Water Stage ID not found'
+
+  //       );
+
+  //       return;
+
+  //     }
+
+
+  //     const numericStageId = Number(stageId);
+
+
+  //     if (isNaN(numericStageId)) {
+
+  //       console.log(
+
+  //         '❌ Invalid Stage ID:',
+
+  //         stageId
+
+  //       );
+
+  //       return;
+
+  //     }
+
+
+  //     console.log(
+
+  //       '🚀 Starting Treatment Stage:',
+
+  //       numericStageId
+
+  //     );
+
+
+  //     const response = await startTreatmentStage(
+
+  //       numericStageId
+
+  //     );
+
+
+  //     console.log(
+
+  //       '✅ Start System Response:',
+
+  //       JSON.stringify(
+
+  //         response,
+
+  //         null,
+
+  //         2
+
+  //       )
+
+  //     );
+
+
+  //     if (response?.success) {
+
+  //       const status = String(
+
+  //         response.data?.status || ''
+
+  //       ).toUpperCase();
+
+
+  //       console.log(
+
+  //         'Stage Status After Start:',
+
+  //         status
+
+  //       );
+
+
+  //       // Disable button while stage is running
+
+  //       if (status === 'RUNNING') {
+
+  //         setIsSystemRunning(true);
+
+  //       }
+
+
+  //       // Get latest stage data
+
+  //       await fetchStageStatus();
+
+  //     }
+
+  //   } catch (error: any) {
+
+  //     console.log(
+
+  //       '❌ Start System Error:',
+
+  //       error.response?.data ||
+
+  //       error.message
+
+  //     );
+
+  //   }
+
+  // };
 
 
   const handleStopSystem = async () => {
@@ -1209,7 +1192,7 @@ export default function WastewaterScreen() {
 
         fetchStageProcessLogs();
 
-      }, 3000);
+      }, 5000);
 
 
       return () => {
@@ -1231,151 +1214,82 @@ export default function WastewaterScreen() {
 
   // Get equipment from API response
 
-  const equipment = stageData?.equipment || [];
+// Get equipment from API response
+const equipment = stageData?.equipment || [];
 
-
-  // Solenoid valves
-
-  const valves = equipment.filter(
-
-    (item: any) =>
-
-      item.equipment_type === 'Solenoid Valves'
-
-  );
-
-
-
-// Flow sensors                                          // ← ADD THIS BLOCK
-const flowSensors = equipment.filter(
+// Solenoid Valves
+const valves = equipment.filter(
   (item: any) =>
-    item.equipment_type === 'Flow Sensor' ||
-    item.equipment_type === 'Flow Sensors'
+    item.equipment_type === 'Solenoid Valves'
 );
 
+// Flow Sensor
+const flowSensors = equipment.filter(
+  (item: any) =>
+    item.equipment_type === 'Flow Sensor'
+);
 
+// Inlet Pump
+const inletPump = equipment.find(
+  (item: any) =>
+    item.equipment_type === 'Inlet Pump'
+);
 
+// Contactor Sensors (Level Sensors)
+const levelSensors = equipment.filter(
+  (item: any) =>
+    item.equipment_type === 'Level Sensor'
+);
 
-  // Inlet pump
+const solenoidValveTitle =
+  valves[0]?.equipment_type || '';
 
-  const inletPump = equipment.find(
+const flowSensorTitle =
+  flowSensors[0]?.equipment_type || '';
 
-    (item: any) =>
+const inletPumpTitle =
+  inletPump?.equipment_type || '';
 
-      item.equipment_type === 'Inlet Pump 1'
+const levelSensorTitle =
+  levelSensors[0]?.equipment_type || '';
 
-  );
+const Toggle = ({ active }: { active: boolean }) => (
+  <View style={styles.toggleContainer}>
 
-
-  // Contactor sensors
-
-  const contactorSensors = equipment.filter(
-
-    (item: any) =>
-
-      item.equipment_type === 'Contactor Sensors'
-
-  );
-
-
-  const Toggle = ({
-
-    active,
-
-    onPress,
-
-  }: {
-
-    active: boolean;
-
-    onPress: () => void;
-
-  }) => (
-
-    <TouchableOpacity
-
+    <View
       style={[
-
-        styles.toggleContainer,
-
-        active
-
-          ? styles.toggleActive
-
-          : styles.toggleInactive,
-
+        styles.toggleSide,
+        active && styles.toggleSideActive,
       ]}
-
-      onPress={onPress}
-
-      activeOpacity={0.8}
-
     >
-
-      <View
-
+      <Text
         style={[
-
-          styles.toggleSide,
-
-          active && styles.toggleSideActive,
-
+          styles.toggleText,
+          active && styles.toggleTextActive,
         ]}
-
       >
+        ACTIVE
+      </Text>
+    </View>
 
-        <Text
-
-          style={[
-
-            styles.toggleText,
-
-            active && styles.toggleTextActive,
-
-          ]}
-
-        >
-
-          ACTIVE
-
-        </Text>
-
-      </View>
-
-
-      <View
-
+    <View
+      style={[
+        styles.toggleSide,
+        !active && styles.toggleSideActive,
+      ]}
+    >
+      <Text
         style={[
-
-          styles.toggleSide,
-
-          !active && styles.toggleSideActive,
-
+          styles.toggleText,
+          !active && styles.toggleTextActive,
         ]}
-
       >
+        INACTIVE
+      </Text>
+    </View>
 
-        <Text
-
-          style={[
-
-            styles.toggleText,
-
-            !active && styles.toggleTextActive,
-
-          ]}
-
-        >
-
-          DEACTIVE
-
-        </Text>
-
-      </View>
-
-    </TouchableOpacity>
-
-  );
+  </View>
+);
 
 
   return (
@@ -1440,15 +1354,43 @@ const flowSensors = equipment.filter(
         </View>
 
 
-        <View style={styles.offlineBadge}>
+      <View
+  style={[
+    styles.offlineBadge,
+    heartbeatStatus === 'ONLINE'
+      ? styles.onlineBadge
+      : styles.offlineBadge,
+  ]}
+>
 
-          <Text style={styles.offlineText}>
+  <View
+    style={[
+      styles.heartbeatDot,
+      {
+        backgroundColor:
+          heartbeatStatus === 'ONLINE'
+            ? '#16A34A'
+            : '#DC2626',
+      },
+    ]}
+  />
 
-            Offline
+  <Text
+    style={[
+      styles.offlineText,
+      {
+        color:
+          heartbeatStatus === 'ONLINE'
+            ? '#16A34A'
+            : '#DC2626',
+      },
+    ]}
+  >
+    {heartbeatStatus === 'ONLINE' ? 'Online' : 'Offline'}
 
-          </Text>
+  </Text>
 
-        </View>
+</View>
 
       </View>
 
@@ -1561,11 +1503,9 @@ const flowSensors = equipment.filter(
 
               <View style={{ marginLeft: 12 }}>
 
-                <Text style={styles.sectionTitle}>
-
-                  Solenoid Valves
-
-                </Text>
+              <Text style={styles.sectionTitle}>
+  {solenoidValveTitle}
+</Text>
 
 
                 <Text style={styles.sectionSub}>
@@ -1595,11 +1535,7 @@ const flowSensors = equipment.filter(
 
               }
 
-              onPress={() =>
-
-                setSolenoidActive(!solenoidActive)
-
-              }
+             
 
             />
 
@@ -1703,9 +1639,9 @@ const flowSensors = equipment.filter(
               />
 
               <View style={{ marginLeft: 12 }}>
-                <Text style={styles.sectionTitle}>
-                  Flow Sensor
-                </Text>
+             <Text style={styles.sectionTitle}>
+  {flowSensorTitle}
+</Text>
 
                 <Text style={styles.sectionSub}>
                   {flowSensors.length} Sensor
@@ -1722,9 +1658,7 @@ const flowSensors = equipment.filter(
                     'ACTIVE'
                 )
               }
-              onPress={() =>
-                setFlowSensorActive(!flowSensorActive)
-              }
+            
             />
           </View>
 
@@ -1777,9 +1711,6 @@ const flowSensors = equipment.filter(
 
         {/* ========== INLET PUMP 1 ========== */}
 
-
-        {/* ========== INLET PUMP 1 ========== */}
-
         <View style={styles.card}>
 
           <View style={styles.rowBetween}>
@@ -1799,11 +1730,9 @@ const flowSensors = equipment.filter(
 
               <View style={{ marginLeft: 12 }}>
 
-                <Text style={styles.sectionTitle}>
-
-                  Inlet Pump 1
-
-                </Text>
+              <Text style={styles.sectionTitle}>
+  {inletPumpTitle}
+</Text>
 
 
                 <Text style={styles.sectionSub}>
@@ -1827,11 +1756,7 @@ const flowSensors = equipment.filter(
 
               }
 
-              onPress={() =>
-
-                setInletPumpActive(!inletPumpActive)
-
-              }
+            
 
             />
 
@@ -1920,16 +1845,14 @@ const flowSensors = equipment.filter(
 
               <View style={{ marginLeft: 12 }}>
 
-                <Text style={styles.sectionTitle}>
-
-                  Contactor Sensors
-
-                </Text>
+              <Text style={styles.sectionTitle}>
+  {levelSensorTitle}
+</Text>
 
 
                 <Text style={styles.sectionSub}>
 
-                  {contactorSensors.length} Sensors
+                  {levelSensors.length} Sensors
 
                 </Text>
 
@@ -1942,7 +1865,7 @@ const flowSensors = equipment.filter(
 
               active={
 
-                contactorSensors.some(
+                levelSensors.some(
 
                   (sensor: any) =>
 
@@ -1954,11 +1877,6 @@ const flowSensors = equipment.filter(
 
               }
 
-              onPress={() =>
-
-                setContactorActive(!contactorActive)
-
-              }
 
             />
 
@@ -1968,7 +1886,7 @@ const flowSensors = equipment.filter(
           <View style={styles.divider} />
 
 
-          {contactorSensors.map((sensor: any) => {
+          {levelSensors.map((sensor: any) => {
 
             const isOn =
 
@@ -2052,323 +1970,141 @@ const flowSensors = equipment.filter(
         </View>
 
 
-
-
-
-        {/* ========== AUTOMATIC PROCESS ========== */}
-
-        {/* <View style={styles.card}>
-
-<Text style={styles.cardTitle}>
-
-Automatic Process
-
-</Text>
-
-
-{automaticProcesses.map((process: any, index: number) => {
-
-const processEquipment = process.equipment || [];
-
-
-return processEquipment.map((equipment: any, equipmentIndex: number) => {
-
-const isOn =
-
-String(equipment.state).toUpperCase() === 'ON';
-
-
-return (
-
-<View
-
-key={`${process.execution_id}-${equipment.id}`}
-
-style={styles.processRow}
-
->
-
-<View style={styles.processNumber}>
-
-<Text style={styles.processNumberText}>
-
-{String(index + 1).padStart(2, '0')}
-
-</Text>
-
-</View>
-
-
-<View style={styles.processIcon}>
-
-<Ionicons
-
-name={isOn ? 'power' : 'power-outline'}
-
-size={20}
-
-color={isOn ? '#16A34A' : '#9CA3AF'}
-
-/>
-
-</View>
-
-
-<View style={{ flex: 1 }}>
-
-<Text style={styles.processTitle}>
-
-{equipment.name}
-
-</Text>
-
-
-<Text style={styles.processType}>
-
-{equipment.equipment_type}
-
-</Text>
-
-</View>
-
-
-<Text
-
-style={[
-
-styles.processState,
-
-{
-
-color: isOn ? '#16A34A' : '#DC2626',
-
-},
-
-]}
-
->
-
-{equipment.state}
-
-</Text>
-
-</View>
-
-);
-
-});
-
-})}
-
-</View> */}
-
-
-        {/* ========== AUTOMATIC PROCESS ========== */}
-
-        <View style={styles.card}>
-
-          <Text style={styles.cardTitle}>
-
-            Automatic Process
-
-          </Text>
-
-
-          {automaticProcesses.map((process: any, index: number) => {
-
-            const processEquipment = process.equipment || [];
-
-
-            // return processEquipment.map((equipment: any) => {
-
-            //   const isOn =
-
-            //     String(equipment.state).toUpperCase() === 'ON';
-
-
-            //   return (
-
-            //     <View
-
-            //       key={`${process.execution_id}-${equipment.id}`}
-
-            //       style={styles.processRow}
-
-            //     >
-
-            return processEquipment.map(
-              (
-                equipment: any,
-                equipmentIndex: number
-              ) => {
-                const isOn =
-                  String(
-                    equipment.state
-                  ).toUpperCase() === 'ON';
-
-                return (
-                  <View
-                    key={`${process.execution_id}-${equipment.id}-${equipmentIndex}`}
-                    style={
-                      styles.processRow
-                    }
-                  >
-
-                    {/* Number */}
-
-                    <View style={styles.processNumber}>
-
-                      <Text style={styles.processNumberText}>
-
-                        {String(index + 1).padStart(2, '0')}
-
-                      </Text>
-
-                    </View>
-
-
-                    {/* Icon */}
-
-                    {/* Icon */}
-
-                    <View style={styles.processIcon}>
-
-                      {equipment.equipment_type === 'Solenoid Valves' ? (
-
-                        <MaterialCommunityIcons
-
-                          name="pipe-valve"
-
-                          size={20}
-
-                          color="#1e88e5"
-
-                        />
-
-                      ) : equipment.equipment_type === 'Inlet Pump 1' ? (
-
-                        <MaterialCommunityIcons
-
-                          name="pump"
-
-                          size={20}
-
-                          color="#1e88e5"
-
-                        />
-
-                      ) : equipment.equipment_type === 'Contactor Sensors' ? (
-
-                        <Ionicons
-
-                          name="wifi"
-
-                          size={20}
-
-                          color="#1e88e5"
-
-                        />
-
-                      ) : (
-
-                        <Ionicons
-
-                          name="hardware-chip-outline"
-
-                          size={20}
-
-                          color="#1e88e5"
-
-                        />
-
-                      )}
-
-                    </View>
-
-
-                    {/* Equipment Name + Type */}
-
-                    <View style={styles.processInfo}>
-
-                      <Text style={styles.processTitle}>
-
-                        {equipment.name}
-
-                      </Text>
-
-
-                      <Text style={styles.processType}>
-
-                        {equipment.equipment_type}
-
-                      </Text>
-
-                    </View>
-
-
-                    {/* Status + Time */}
-
-                    <View style={styles.processStatusContainer}>
-
-
-                      {/* ON / OFF */}
-
-                      <Text
-
-                        style={[
-
-                          styles.processState,
-
-                          {
-
-                            color: isOn
-
-                              ? '#16A34A'
-
-                              : '#DC2626',
-
-                          },
-
-                        ]}
-
-                      >
-
-                        {equipment.state}
-
-                      </Text>
-
-
-                      {/* Start / End Time */}
-
-                      <Text style={styles.processTimeLabel}>
-
-                        {isOn ? 'Start Time' : 'End Time'}
-
-                      </Text>
-
-
-                      <Text style={styles.processTime}>
-
-                        {isOn
-
-                          ? formatTime(equipment.started_at)
-
-                          : formatTime(equipment.completed_at)}
-
-                      </Text>
-
-
-                    </View>
-
-                  </View>
-
-                );
-
-              });
-
-          })}
+       
+{/* ========== AUTOMATIC PROCESS ========== */}
+
+<View style={styles.card}>
+
+  <Text style={styles.cardTitle}>
+    Automatic Process
+  </Text>
+
+  {automaticProcesses.length > 0 ? (
+
+    automaticProcesses.map((item: any, index: number) => {
+
+      const eventName = String(item.event || '')
+        .replace(/_/g, ' ');
+
+      const result = String(item.result || '').toUpperCase();
+
+      const isOn = result === 'ON';
+      const isOff = result === 'OFF';
+      const isCompleted = item.event === 'CYCLE_COMPLETED';
+
+      const getEventIcon = () => {
+        switch (item.event) {
+          case 'VALVE_OPENED':
+          case 'VALVE_CLOSED':
+          case 'VALVE_CLOSING_DELAY':
+            return 'pipe-valve';
+
+          case 'PUMP_STARTED':
+          case 'PUMP_STOPPED':
+            return 'pump';
+
+          case 'SENSORS_ACTIVATED':
+          case 'SENSORS_OFF':
+            return 'access-point';
+
+          case 'CYCLE_COMPLETED':
+            return 'check-circle';
+
+          case 'COMMAND_RECEIVED':
+            return 'message-text';
+
+          default:
+            return 'cog-outline';
+        }
+      };
+
+      const eventColor = isCompleted
+        ? '#16A34A'
+        : isOn
+        ? '#16A34A'
+        : isOff
+        ? '#DC2626'
+        : '#1e88e5';
+
+      return (
+        <View
+          key={`${item.event}-${item.timestamp}-${index}`}
+          style={styles.processRow}
+        >
+
+          {/* Event Number */}
+          <View style={styles.processNumber}>
+            <Text style={styles.processNumberText}>
+              {String(index + 1).padStart(2, '0')}
+            </Text>
+          </View>
+
+          {/* Event Icon */}
+          <View style={styles.processIcon}>
+            <MaterialCommunityIcons
+              name={getEventIcon() as any}
+              size={20}
+              color={eventColor}
+            />
+          </View>
+
+          {/* Event and Equipment Details */}
+          <View style={styles.processInfo}>
+
+            <Text style={styles.processTitle}>
+              {eventName}
+            </Text>
+
+            <Text style={styles.processType}>
+              {item.equipment?.name || 'System Event'}
+            </Text>
+
+            {item.equipment?.code ? (
+              <Text style={styles.processType}>
+                {item.equipment.code}
+              </Text>
+            ) : null}
+
+          </View>
+
+          {/* Result and Timestamp */}
+          <View style={styles.processStatusContainer}>
+
+            <Text
+              style={[
+                styles.processState,
+                { color: eventColor },
+              ]}
+            >
+              {result || (isCompleted ? 'COMPLETED' : '--')}
+            </Text>
+
+            <Text style={styles.processTimeLabel}>
+              Timestamp
+            </Text>
+
+            <Text style={styles.processTime}>
+              {formatTime(item.timestamp)}
+            </Text>
+
+          </View>
 
         </View>
+      );
+    })
+
+  ) : (
+
+    <Text style={styles.itemLabel}>
+      No automatic process timeline available.
+    </Text>
+
+  )}
+
+</View>
+
+{/* ========== END AUTOMATIC PROCESS ========== */}
+
 
         {/* ========== TANK FILLING ========== */}
 
@@ -2591,111 +2327,72 @@ color: isOn ? '#16A34A' : '#DC2626',
 const styles = StyleSheet.create({
 
   container: {
-
     flex: 1,
-
     backgroundColor: '#f5f7fa',
-
   },
 
 
   header: {
-
     flexDirection: 'row',
-
     alignItems: 'center',
-
     paddingHorizontal: 16,
-
     paddingVertical: 12,
-
     backgroundColor: '#fff',
-
     borderBottomWidth: 1,
-
     borderBottomColor: '#eee',
-
   },
 
 
   menuBtn: {
-
-    padding: 4,
-
+   padding: 4,
   },
 
 
   headerTitle: {
-
     flex: 1,
-
     alignItems: 'center',
-
   },
 
 
   title: {
-
     fontSize: 18,
-
     fontWeight: '700',
-
     color: '#1a1a1a',
-
   },
 
-
   subtitle: {
-
     fontSize: 13,
-
     color: '#00897b',
-
     marginTop: 2,
-
   },
 
 
   offlineBadge: {
-
-    backgroundColor: '#616161',
-
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#aa11112f',
     paddingHorizontal: 12,
-
     paddingVertical: 5,
-
     borderRadius: 20,
-
   },
 
 
   offlineText: {
 
     color: '#fff',
-
     fontSize: 12,
-
     fontWeight: '600',
-
   },
-
 
   scroll: {
-
     flex: 1,
-
   },
-
 
   scrollContent: {
-
     padding: 16,
-
   },
 
-
   card: {
-
     backgroundColor: '#fff',
 
     borderRadius: 14,
@@ -3324,7 +3021,20 @@ const styles = StyleSheet.create({
 
   },
 
-  
+  onlineBadge: {
+  backgroundColor: '#DCFCE7',
+  borderColor: '#86EFAC',
+  borderWidth: 1,
+  flexDirection: 'row',
+  alignItems: 'center',
+},
+
+heartbeatDot: {
+  width: 8,
+  height: 8,
+  borderRadius: 4,
+  marginRight: 6,
+},
 
 
 });
