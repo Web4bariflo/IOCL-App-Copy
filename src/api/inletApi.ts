@@ -878,3 +878,47 @@ export const mergeStageDuration = async (stageId: number) => {
   }
 
 };
+
+// ==============================
+// Stage-wise Live Alerts API
+// ==============================
+
+export const getStageLiveAlerts = async (stageId: number) => {
+  try {
+    const token = await AsyncStorage.getItem('accessToken');
+
+    const response = await axios.get(
+      `${BASE_URL}/alerts/stage/${stageId}/`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    console.log(
+      'Stage Live Alerts API Response:',
+      JSON.stringify(response.data, null, 2)
+    );
+
+    return response.data;
+
+  } catch (error: any) {
+    console.log(
+      'Stage Live Alerts API Status:',
+      error.response?.status
+    );
+
+    console.log(
+      'Stage Live Alerts API Error:',
+      error.response?.data
+    );
+
+    console.log(
+      'Stage Live Alerts API Message:',
+      error.message
+    );
+
+    throw error;
+  }
+};

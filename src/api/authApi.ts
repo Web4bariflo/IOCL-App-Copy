@@ -6,7 +6,7 @@ const getToken =async () => {
     return await AsyncStorage.getItem('accessToken');
 }
 
-export const loginUser = async (data) => {
+export const loginUser = async (data:any) => {
     try {
         const response = await axios.post(`${BASE_URL}/users/login/`, data,{
             headers: {
