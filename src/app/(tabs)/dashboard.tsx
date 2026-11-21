@@ -165,6 +165,22 @@ export default function DashboardScreen() {
           );
         }
 
+        // =========================
+        // STORE CONTROLLER ID
+        // =========================
+
+        if (wasteWaterStage?.controller_id) {
+          await AsyncStorage.setItem(
+            'WasteWaterControllerId',
+            String(wasteWaterStage.controller_id)
+          );
+
+          console.log(
+            'Controller ID stored:',
+            wasteWaterStage.controller_id
+          );
+        }
+
         // Store Clean Water ID
         if (cleanWaterStage) {
           await AsyncStorage.setItem(
@@ -177,7 +193,21 @@ export default function DashboardScreen() {
             cleanWaterStage.id
           );
         }
+        // =========================
+        // STORE CONTROLLER ID
+        // =========================
 
+        if (cleanWaterStage?.controller_id) {
+          await AsyncStorage.setItem(
+            'CleanWaterControllerId',
+            String(cleanWaterStage.controller_id)
+          );
+
+          console.log(
+            'Controller ID stored:',
+            cleanWaterStage.controller_id
+          );
+        }
         // =========================
         // COAGULATION STAGES
         // =========================
@@ -313,27 +343,27 @@ export default function DashboardScreen() {
           );
         }
 
-// =========================
-// DESLUDGING STAGE
-// =========================
+        // =========================
+        // DESLUDGING STAGE
+        // =========================
 
-const desludgingStage = response.data.find(
-  (stage: any) =>
-    stage.stage_type === 'DESLUDGING' &&
-    stage.name === 'Desludging'
-);
+        const desludgingStage = response.data.find(
+          (stage: any) =>
+            stage.stage_type === 'DESLUDGING' &&
+            stage.name === 'Desludging'
+        );
 
-if (desludgingStage) {
-  await AsyncStorage.setItem(
-    'desludgingStageId',
-    String(desludgingStage.id)
-  );
+        if (desludgingStage) {
+          await AsyncStorage.setItem(
+            'desludgingStageId',
+            String(desludgingStage.id)
+          );
 
-  console.log(
-    'Desludging ID stored:',
-    desludgingStage.id
-  );
-}
+          console.log(
+            'Desludging ID stored:',
+            desludgingStage.id
+          );
+        }
       }
     } catch (error) {
       console.error(
@@ -343,7 +373,7 @@ if (desludgingStage) {
     }
   };
 
- 
+
 
   // =========================================================
   // SYSTEM CLICK

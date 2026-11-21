@@ -629,7 +629,7 @@ const Toggle = ({ active }: { active: boolean }) => (
 
           <Text style={styles.title}>
 
-            Inlet / Sensors
+            Inlet / Wastewater
 
           </Text>
 
@@ -747,7 +747,7 @@ const Toggle = ({ active }: { active: boolean }) => (
           </TouchableOpacity>
 
 
-          <TouchableOpacity
+          {/* <TouchableOpacity
 
             style={styles.stopBtn}
 
@@ -766,7 +766,7 @@ const Toggle = ({ active }: { active: boolean }) => (
 
             </Text>
 
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
         </View>
 
