@@ -57,8 +57,8 @@
 //       headerShown: false,
 //     }}
 //   />
-    
-        
+
+
 //          <Stack.Screen name="coagulant/dosing" options={{ headerShown: false }} />
 //          <Stack.Screen name="coagulant/mixing" options={{ headerShown: false }} />
 //          <Stack.Screen name="coagulant" options={{ headerShown: false }} />
@@ -191,6 +191,13 @@ export default function RootLayout() {
           <Stack.Screen
             name="mixingtank"
             options={{ headerShown: false }}
+          />
+
+          <Stack.Screen
+            name="screening"
+            options={{
+              headerShown: false,
+            }}
           />
         </Stack>
       </CustomSnackBarProvider>

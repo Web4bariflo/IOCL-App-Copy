@@ -1,1055 +1,3 @@
-// import { MaterialCommunityIcons } from '@expo/vector-icons';
-// import React, { useState } from 'react';
-// import {
-//   Image,
-//   ScrollView,
-//   StyleSheet,
-//   Text,
-//   TouchableOpacity,
-//   View,
-// } from 'react-native';
-// import { SafeAreaView } from 'react-native-safe-area-context';
-// import { useRouter } from 'expo-router'
-
-// export default function MixingTankScreen() {
-//   const router = useRouter();
-//   const [systemRunning, setSystemRunning] = useState(false);
-//   const [valvesActive, setValvesActive] = useState(false);
-//   const [pumpActive, setPumpActive] = useState(false);
-//   const [contactorsActive, setContactorsActive] = useState(false);
-
-//   return (
-//     <SafeAreaView style={styles.container}>
-//       {/* HEADER */}
-//       {/* <View style={styles.header}>
-//         <Text style={styles.headerTitle}>Mixing System</Text>
-//         <Text style={styles.subtitle}>Automatic Mode</Text>
-//         <View style={styles.offlineBadge}>
-//           <Text style={styles.offlineText}>Offline</Text>
-//         </View>
-//       </View> */}
-
-//       <View style={styles.header}>
-
-//   <TouchableOpacity
-//   style={styles.backButton}
-//   onPress={() => router.replace('/(tabs)/dashboard')}
-// >
-//     <MaterialCommunityIcons
-//       name="arrow-left"
-//       size={26}
-//       color="#1E3A5F"
-//     />
-//   </TouchableOpacity>
-
-//   <View style={styles.headerCenter}>
-//     <Text style={styles.headerTitle}>Mixing System</Text>
-//     <Text style={styles.subtitle}>Automatic Mode</Text>
-//   </View>
-
-//   <View style={styles.offlineBadge}>
-//     <Text style={styles.offlineText}>Offline</Text>
-//   </View>
-
-// </View>
-
-//       <ScrollView contentContainerStyle={{ padding: 16 }}>
-//         {/* SYSTEM OVERVIEW */}
-//         <View style={styles.card}>
-//           <Text style={styles.sectionTitle}>System Overview</Text>
-//           <TouchableOpacity
-//             style={styles.startBtn}
-//             onPress={() => setSystemRunning(true)}
-//           >
-//             <View style={styles.startContent}>
-//   <MaterialCommunityIcons
-//     name="power"
-//     size={22}
-//     color="#fff"
-//   />
-//   <Text style={styles.startText}>START SYSTEM</Text>
-// </View>
-//           </TouchableOpacity>
-//           <TouchableOpacity
-//             style={styles.stopBtn}
-//             onPress={() => setSystemRunning(false)}
-//           >
-//             <Text style={styles.stopText}>■  STOP</Text>
-//           </TouchableOpacity>
-//         </View>
-
-//         {/* SOLENOID VALVES */}
-//      <Card
-//   title="Solenoid Valves"
-//   subtitle="3 Valves"
-//   image={require('../../../assets/images/solenoid.png')}
-//   active={false}
-//   hideStatus
-// >
-//   <ValveRow
-//     label="Valve 1"
-//     value={valvesActive ? 'Open' : 'Closed'}
-//     active={valvesActive}
-//   />
-
-//   <ValveRow
-//     label="Valve 2"
-//     value={valvesActive ? 'Open' : 'Closed'}
-//     active={valvesActive}
-//   />
-
-//   <ValveRow
-//     label="Valve 3"
-//     value={valvesActive ? 'Open' : 'Closed'}
-//     active={valvesActive}
-//   />
-// </Card>
-
-//         {/* INLET PUMP */}
-//     <Card
-//   title="Inlet Pump"
-//   subtitle="3 Pumps"
-//   image={require('../../../assets/images/inletpump.png')}
-//   active={false}
-//   hideStatus
-// >
-//   {/* Column Headers */}
-//   <View style={styles.pumpHeaderRow}>
-//     <View style={styles.pumpHeaderSpacer} />
-
-//     <Text style={styles.pumpHeaderStatus}>
-//       STATUS
-//     </Text>
-
-//     <Text style={styles.pumpHeaderSince}>
-//       SINCE
-//     </Text>
-//   </View>
-
-//   {/* Pump Rows */}
-//   <PumpRow
-//     label="Pump 1"
-//     status="ON"
-//     time="08:15 AM"
-//     active={true}
-//   />
-
-//   <PumpRow
-//     label="Pump 2"
-//     status="ON"
-//     time="08:15 AM"
-//     active={true}
-//   />
-
-//   <PumpRow
-//     label="Pump 3"
-//     status="OFF"
-//     time="08:15 AM"
-//     active={false}
-//   />
-// </Card>
-
-//         {/* CONTACTOR SENSORS */}
-//         <Card
-//           title="Contactor Sensors"
-//           subtitle="2 Sensors"
-//           image={require('../../../assets/images/contactor.png')}
-//           active={contactorsActive}
-//         >
-//           <Row label="Contactor 1" value="Inactive" active={false} />
-//           <Row label="Contactor 2" value="Inactive" active={false} />
-//         </Card>
-
-//         {/* STEPPER MOTOR */}
-//         {/* <Card
-//           title="Stepper Motor"
-//           subtitle="Motor Monitoring"
-//           image={require('../../../assets/images/StepperMotor.png')}
-//           active={false}
-//         >
-//           <Row label="Inductive Sensor" value="Inactive" active={false} />
-//           <Row label="Reed Sensor" value="Inactive" active={false} />
-//           <View style={styles.motorStatus}>
-//             <Text style={styles.statusLabel}>Motor Status</Text>
-//             <Text style={[styles.statusValue, { color: '#EF4444' }]}>Stopped</Text>
-//           </View>
-//         </Card> */}
-
-//         {/* ================= MOTOR SECTION ================= */}
-
-// <View style={styles.card}>
-
-//   {/* MOTOR HEADER */}
-//   <View style={styles.motorHeader}>
-
-//     <View style={styles.motorTitleContainer}>
-
-//       <Image
-//         source={require('@/assets/images/motor.png')}
-//         style={styles.motorImage}
-//         resizeMode="contain"
-//       />
-
-//       <View>
-//         {/* equipment.equipment_type */}
-//         <Text style={styles.motorTitle}>
-//           Motor
-//         </Text>
-
-//         {/* equipment.name */}
-//         <Text style={styles.motorSubtitle}>
-//           Motor 1
-//         </Text>
-//       </View>
-
-//     </View>
-
-//     {/* equipment.status */}
-//     <View style={styles.motorStatusBadge}>
-//       <Text style={styles.motorStatusText}>
-//         DEACTIVE
-//       </Text>
-//     </View>
-
-//   </View>
-
-//   {/* DIVIDER */}
-//   <View style={styles.motorDivider} />
-
-//   {/* STATUS + SINCE */}
-//   <View style={styles.motorInfoRow}>
-
-//     {/* CURRENT STATE */}
-//     <View style={styles.motorInfoItem}>
-
-//       <Text style={styles.motorInfoLabel}>
-//         Status
-//       </Text>
-
-//       {/* equipment.current_state */}
-//       <View style={styles.motorStateRow}>
-
-//         <Text style={styles.motorStateText}>
-//           OFF
-//         </Text>
-
-//         <View style={styles.motorOffDot} />
-
-//       </View>
-
-//     </View>
-
-//     {/* START / END TIME */}
-//     <View style={styles.motorInfoItemRight}>
-
-//       <Text style={styles.motorInfoLabel}>
-//         Since
-//       </Text>
-
-//       {/* OFF → equipment.end_time */}
-//       <Text style={styles.motorTimeText}>
-//         08:15 AM
-//       </Text>
-
-//     </View>
-
-//   </View>
-
-// </View>
-
-//         {/* ==================== AUTOMATIC PROCESS ==================== */}
-//         <View style={styles.card}>
-//           <Text style={styles.sectionTitle}>Automatic Process</Text>
-
-//           <ProcessRow
-//             number="01"
-//             text="Solenoid Valve"
-//             image={require('../../../assets/images/solenoid.png')}
-//             active
-//           />
-//           <ProcessRow
-//             number="02"
-//             text="Inlet Pump"
-//             image={require('../../../assets/images/inletpump.png')}
-//             active
-//           />
-//           <ProcessRow
-//             number="03"
-//             text="Control Sensor"
-//             image={require('../../../assets/images/contactor.png')} // using contactor as closest
-//             active
-//             status="Detection ON"
-//           />
-//           <ProcessRow
-//             number="04"
-//             text="Contactor Sensor"
-//             image={require('../../../assets/images/contactor.png')}
-//             active
-//             status="Detection ON"
-//           />
-//           <ProcessRow
-//             number="06"
-//             text="Stepper Motor"
-//             image={require('../../../assets/images/StepperMotor.png')}
-//             active
-//             status="Running"
-//           />
-//           <ProcessRow
-//             number="05"
-//             text="Inlet Pump 1"
-//             image={require('../../../assets/images/inletpump.png')}
-//             active={false}
-//           />
-//         </View>
-
-//         {/* TANK FILLING */}
-//         <View style={styles.card}>
-//           <Text style={styles.sectionTitle}>Tank Filling</Text>
-//           <TankRow label="Wastewater Tank" percent={65} color="#3B82F6" />
-//           <TankRow label="Normal Water Tank" percent={42} color="#14B8A6" />
-//         </View>
-
-//         {/* LOG */}
-//         <View style={styles.card}>
-//           <View style={styles.logHeader}>
-//             <Text style={styles.sectionTitle}>Log</Text>
-//             <Text style={styles.viewAll}>View All ›</Text>
-//           </View>
-//           <Text style={styles.recentActivity}>Recent Activity</Text>
-//           <LogRow time="9:15 AM" message="Inlet Pump 1 Started" />
-//           <LogRow time="9:12 AM" message="Valve 1 Opened" />
-//         </View>
-//       </ScrollView>
-//     </SafeAreaView>
-//   );
-// }
-
-// /* ==================== COMPONENTS ==================== */
-
-// function Card({
-//   title,
-//   subtitle,
-//   image,
-//   active,
-//   children,
-//   hideStatus = false,
-// }: any) {
-//   return (
-//     <View style={styles.card}>
-//       <View style={styles.cardHeader}>
-//         <View style={styles.cardTitleRow}>
-//           {image && (
-//             <Image
-//               source={image}
-//               style={styles.cardIcon}
-//               resizeMode="contain"
-//             />
-//           )}
-
-//           <View>
-//             <Text style={styles.sectionTitle}>{title}</Text>
-
-//             {subtitle && (
-//               <Text style={styles.cardSubtitle}>
-//                 {subtitle}
-//               </Text>
-//             )}
-//           </View>
-//         </View>
-
-//         {!hideStatus && (
-//           <View
-//             style={[
-//               styles.deactiveBtn,
-//               active && styles.activeBtn,
-//             ]}
-//           >
-//             <Text
-//               style={[
-//                 styles.deactiveText,
-//                 active && styles.activeText,
-//               ]}
-//             >
-//               {active ? 'ACTIVE' : 'DEACTIVE'}
-//             </Text>
-//           </View>
-//         )}
-//       </View>
-
-//       {children}
-//     </View>
-//   );
-// }
-
-// function ValveRow({ label, value, active }: any) {
-//   return (
-//     <View style={styles.valveRow}>
-//       <Text style={styles.rowLabel}>{label}</Text>
-
-//       <View style={styles.valveRightSection}>
-
-//         {/* DEACTIVE Button */}
-//         <TouchableOpacity
-//           style={styles.valveDeactiveButton}
-//           onPress={() => {
-//             console.log(`${label} Deactivated`);
-//           }}
-//           activeOpacity={0.7}
-//         >
-//           <Text style={styles.valveDeactiveText}>
-//             DEACTIVE
-//           </Text>
-//         </TouchableOpacity>
-
-//         {/* Status */}
-//         <View style={styles.rowValueContainer}>
-//           <Text
-//             style={[
-//               styles.rowValue,
-//               {
-//                 color: active
-//                   ? '#10B981'
-//                   : '#6B7280',
-//               },
-//             ]}
-//           >
-//             {value}
-//           </Text>
-
-//           <View
-//             style={[
-//               styles.dot,
-//               {
-//                 backgroundColor: active
-//                   ? '#10B981'
-//                   : '#9CA3AF',
-//               },
-//             ]}
-//           />
-//         </View>
-
-//       </View>
-//     </View>
-//   );
-// }
-// function PumpRow({
-//   label,
-//   status,
-//   time,
-//   active,
-// }: any) {
-//   return (
-//     <View style={styles.pumpRow}>
-
-//       {/* Pump Name */}
-//       <Text style={styles.pumpLabel}>
-//         {label}
-//       </Text>
-
-//       {/* Right Side */}
-//       <View style={styles.pumpRightSection}>
-
-//         {/* Deactive Button */}
-//         <TouchableOpacity
-//           style={styles.pumpDeactiveButton}
-//           onPress={() => {
-//             console.log(`${label} Deactivated`);
-//           }}
-//           activeOpacity={0.7}
-//         >
-//           <Text style={styles.pumpDeactiveText}>
-//             DEACTIVE
-//           </Text>
-//         </TouchableOpacity>
-
-//         {/* Status */}
-//         <Text
-//           style={[
-//             styles.pumpStatusText,
-//             {
-//               color: active
-//                 ? '#10B981'
-//                 : '#EF4444',
-//             },
-//           ]}
-//         >
-//           {status}
-//         </Text>
-
-//         {/* Since */}
-//         <Text style={styles.pumpTime}>
-//           {time}
-//         </Text>
-
-//       </View>
-//     </View>
-//   );
-// }
-
-
-// function Row({ label, value, active }: any) {
-//   return (
-//     <View style={styles.row}>
-//       <Text style={styles.rowLabel}>{label}</Text>
-//       <View style={styles.rowValueContainer}>
-//         <Text style={[styles.rowValue, { color: active ? '#10B981' : '#6B7280' }]}>
-//           {value}
-//         </Text>
-//         <View style={[styles.dot, { backgroundColor: active ? '#10B981' : '#9CA3AF' }]} />
-//       </View>
-//     </View>
-//   );
-// }
-
-// function ProcessRow({ number, text, image, active, status }: any) {
-//   return (
-//     <View style={styles.processRow}>
-//       <View style={styles.processLeft}>
-//         {/* Number Circle */}
-//         <View
-//           style={[
-//             styles.processNumber,
-//             active ? styles.processNumberActive : styles.processNumberInactive,
-//           ]}
-//         >
-//           <Text style={styles.processNumberText}>{number}</Text>
-//         </View>
-
-//         {/* Icon + Text */}
-//         <View style={styles.processIconText}>
-//           {image && (
-//             <Image source={image} style={styles.processIcon} resizeMode="contain" />
-//           )}
-//           <Text style={styles.processText}>{text}</Text>
-//         </View>
-//       </View>
-
-//       <View style={styles.processRight}>
-//         <Text style={{ color: active ? '#10B981' : '#EF4444', fontWeight: '600' }}>
-//           {status || (active ? 'ON' : 'OFF')}
-//         </Text>
-//         <View
-//           style={[
-//             styles.dot,
-//             { backgroundColor: active ? '#10B981' : '#EF4444' },
-//           ]}
-//         />
-//       </View>
-//     </View>
-//   );
-// }
-
-// function TankRow({ label, percent, color }: any) {
-//   return (
-//     <View style={styles.tankRow}>
-//       <Text style={styles.tankLabel}>{label}</Text>
-//       <View style={styles.progressBarBackground}>
-//         <View
-//           style={[
-//             styles.progressBarFill,
-//             { width: `${percent}%`, backgroundColor: color },
-//           ]}
-//         />
-//       </View>
-//       <Text style={styles.tankPercent}>{percent}%</Text>
-//     </View>
-//   );
-// }
-
-// function LogRow({ time, message }: any) {
-//   return (
-//     <View style={styles.logRow}>
-//       <Text style={styles.logTime}>{time}</Text>
-//       <Text style={styles.logMessage}>{message}</Text>
-//       <Text style={styles.logArrow}>›</Text>
-//     </View>
-//   );
-// }
-
-// /* ==================== STYLES ==================== */
-// const styles = StyleSheet.create({
-//   container: { flex: 1, backgroundColor: '#F5F7FA' },
-// header: {
-//   padding: 16,
-//   backgroundColor: '#fff',
-//   alignItems: 'center',
-//   justifyContent: 'center',
-//   position: 'relative',
-//   minHeight: 75,
-// },
-//   headerTitle: {
-//     fontSize: 20,
-//     fontWeight: 'bold',
-//     color: '#1E3A5F',
-//   },
-//   subtitle: {
-//     color: '#10B981',
-//     marginTop: 4,
-//     fontWeight: '500',
-//   },
-//   offlineBadge: {
-//     position: 'absolute',
-//     right: 16,
-//     top: 16,
-//     backgroundColor: '#E5E7EB',
-//     paddingHorizontal: 12,
-//     paddingVertical: 4,
-//     borderRadius: 20,
-//   },
-//   offlineText: {
-//     color: '#6B7280',
-//     fontSize: 12,
-//     fontWeight: '500',
-//   },
-//   card: {
-//     backgroundColor: '#fff',
-//     padding: 16,
-//     borderRadius: 12,
-//     marginBottom: 12,
-//     shadowColor: '#000',
-//     shadowOffset: { width: 0, height: 1 },
-//     shadowOpacity: 0.05,
-//     shadowRadius: 3,
-//     elevation: 2,
-//   },
-//   cardHeader: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'flex-start',
-//     marginBottom: 12,
-//   },
-//   cardTitleRow: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     flex: 1,
-//   },
-//   cardIcon: {
-//     width: 32,
-//     height: 32,
-//     marginRight: 12,
-//   },
-//   sectionTitle: {
-//     fontWeight: 'bold',
-//     fontSize: 16,
-//     color: '#1F2937',
-//   },
-//   cardSubtitle: {
-//     fontSize: 13,
-//     color: '#6B7280',
-//     marginTop: 2,
-//   },
-//   deactiveBtn: {
-//     backgroundColor: '#E5E7EB',
-//     paddingHorizontal: 10,
-//     paddingVertical: 4,
-//     borderRadius: 12,
-//   },
-//   activeBtn: {
-//     backgroundColor: '#D1FAE5',
-//   },
-//   deactiveText: {
-//     fontSize: 11,
-//     fontWeight: '600',
-//     color: '#6B7280',
-//   },
-//   activeText: {
-//     color: '#059669',
-//   },
-//   startBtn: {
-//     marginTop: 16,
-//     backgroundColor: '#10B981',
-//     padding: 14,
-//     borderRadius: 8,
-//     marginBottom: 10,
-//   },
-//   startText: {
-//     color: '#fff',
-//     textAlign: 'center',
-//     fontWeight: 'bold',
-//     fontSize: 15,
-//   },
-//   stopBtn: {
-//     borderWidth: 1.5,
-//     borderColor: '#EF4444',
-//     padding: 14,
-//     borderRadius: 8,
-//   },
-//   stopText: {
-//     color: '#EF4444',
-//     textAlign: 'center',
-//     fontWeight: 'bold',
-//     fontSize: 15,
-//   },
-//   row: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     marginVertical: 8,
-//   },
-//   rowLabel: {
-//     color: '#374151',
-//     fontSize: 14,
-//   },
-//   rowValueContainer: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//   },
-//   rowValue: {
-//     fontSize: 14,
-//     marginRight: 8,
-//   },
-//   dot: {
-//     width: 8,
-//     height: 8,
-//     borderRadius: 4,
-//   },
-//   statusRow: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     marginTop: 4,
-//   },
-//   statusLabel: {
-//     fontSize: 12,
-//     color: '#9CA3AF',
-//   },
-//   statusValue: {
-//     fontSize: 14,
-//     color: '#374151',
-//     marginTop: 2,
-//   },
-//   motorStatus: {
-//     marginTop: 8,
-//     paddingTop: 8,
-//     borderTopWidth: 1,
-//     borderTopColor: '#F3F4F6',
-//   },
-
-//   // ===== Process Row Styles =====
-//   processRow: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     marginVertical: 10,
-//   },
-//   processLeft: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     flex: 1,
-//   },
-//   processNumber: {
-//     width: 28,
-//     height: 28,
-//     borderRadius: 14,
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//     marginRight: 10,
-//   },
-//   processNumberActive: {
-//     backgroundColor: '#10B981',
-//   },
-//   processNumberInactive: {
-//     backgroundColor: '#F3F4F6',
-//   },
-//   processNumberText: {
-//     color: '#fff',
-//     fontWeight: 'bold',
-//     fontSize: 12,
-//   },
-//   processIconText: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//   },
-//   processIcon: {
-//     width: 22,
-//     height: 22,
-//     marginRight: 8,
-//   },
-//   processText: {
-//     fontSize: 14,
-//     color: '#374151',
-//   },
-//   processRight: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     gap: 6,
-//   },
-
-//   // ===== Tank & Log =====
-//   tankRow: {
-//     marginVertical: 10,
-//   },
-//   tankLabel: {
-//     fontSize: 14,
-//     color: '#374151',
-//     marginBottom: 6,
-//   },
-//   progressBarBackground: {
-//     height: 8,
-//     backgroundColor: '#E5E7EB',
-//     borderRadius: 4,
-//     overflow: 'hidden',
-//   },
-//   progressBarFill: {
-//     height: '100%',
-//     borderRadius: 4,
-//   },
-//   tankPercent: {
-//     position: 'absolute',
-//     right: 0,
-//     top: 0,
-//     fontSize: 14,
-//     fontWeight: '600',
-//     color: '#374151',
-//   },
-//   logHeader: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//   },
-//   viewAll: {
-//     color: '#3B82F6',
-//     fontSize: 13,
-//   },
-//   recentActivity: {
-//     fontSize: 12,
-//     color: '#9CA3AF',
-//     marginBottom: 12,
-//   },
-//   logRow: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     paddingVertical: 10,
-//     borderBottomWidth: 1,
-//     borderBottomColor: '#F3F4F6',
-//   },
-//   logTime: {
-//     width: 70,
-//     fontSize: 13,
-//     color: '#6B7280',
-//   },
-//   logMessage: {
-//     flex: 1,
-//     fontSize: 14,
-//     color: '#374151',
-//   },
-//   logArrow: {
-//     fontSize: 18,
-//     color: '#9CA3AF',
-//   },
-//   backButton: {
-//   position: 'absolute',
-//   left: 16,
-//   top: 20,
-//   padding: 4,
-//   zIndex: 10,
-// },
-
-// headerCenter: {
-//   alignItems: 'center',
-// },
-// startContent: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   justifyContent: 'center',
-//   gap: 8,
-// },
-// valveRow: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   justifyContent: 'space-between',
-//   paddingVertical: 10,
-// },
-
-// valveRightSection: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   gap: 10,
-// },
-
-// valveDeactiveButton: {
-//   backgroundColor: '#E5E7EB',
-//   paddingHorizontal: 10,
-//   paddingVertical: 5,
-//   borderRadius: 12,
-// },
-
-// valveDeactiveText: {
-//   fontSize: 10,
-//   fontWeight: '600',
-//   color: '#6B7280',
-// },
-// pumpHeaderRow: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   justifyContent: 'flex-end',
-//   marginBottom: 4,
-// },
-
-// pumpHeaderSpacer: {
-//   flex: 1,
-// },
-
-// pumpHeaderStatus: {
-//   width: 45,
-//   textAlign: 'center',
-//   fontSize: 10,
-//   fontWeight: '600',
-//   color: '#9CA3AF',
-//   marginRight: 12,
-// },
-
-// pumpHeaderSince: {
-//   width: 65,
-//   textAlign: 'right',
-//   fontSize: 10,
-//   fontWeight: '600',
-//   color: '#9CA3AF',
-// },
-
-// pumpRow: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   justifyContent: 'space-between',
-//   paddingVertical: 10,
-// },
-
-// pumpLabel: {
-//   flex: 1,
-//   fontSize: 14,
-//   color: '#374151',
-// },
-
-// pumpRightSection: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-// },
-
-// pumpDeactiveButton: {
-//   backgroundColor: '#E5E7EB',
-//   paddingHorizontal: 10,
-//   paddingVertical: 5,
-//   borderRadius: 12,
-//   marginRight: 12,
-// },
-
-// pumpDeactiveText: {
-//   fontSize: 10,
-//   fontWeight: '600',
-//   color: '#6B7280',
-// },
-
-// pumpStatusText: {
-//   width: 45,
-//   textAlign: 'center',
-//   fontSize: 13,
-//   fontWeight: '600',
-//   marginRight: 12,
-// },
-
-// pumpTime: {
-//   width: 65,
-//   textAlign: 'right',
-//   fontSize: 13,
-//   color: '#6B7280',
-// },
-// /* ================= MOTOR SECTION ================= */
-
-// motorHeader: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   justifyContent: 'space-between',
-// },
-
-// motorTitleContainer: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-//   flex: 1,
-// },
-
-// motorImage: {
-//   width: 40,
-//   height: 40,
-//   marginRight: 12,
-// },
-
-// motorTitle: {
-//   fontSize: 16,
-//   fontWeight: '700',
-//   color: '#1F2937',
-// },
-
-// motorSubtitle: {
-//   fontSize: 13,
-//   color: '#6B7280',
-//   marginTop: 3,
-// },
-
-// motorStatusBadge: {
-//   backgroundColor: '#E5E7EB',
-//   paddingHorizontal: 12,
-//   paddingVertical: 6,
-//   borderRadius: 8,
-// },
-
-// motorStatusText: {
-//   fontSize: 11,
-//   fontWeight: '700',
-//   color: '#6B7280',
-// },
-
-// motorDivider: {
-//   height: 1,
-//   backgroundColor: '#E5E7EB',
-//   marginVertical: 14,
-// },
-
-// motorInfoRow: {
-//   flexDirection: 'row',
-//   justifyContent: 'space-between',
-//   alignItems: 'center',
-// },
-
-// motorInfoItem: {
-//   flex: 1,
-// },
-
-// motorInfoItemRight: {
-//   alignItems: 'flex-end',
-// },
-
-// motorInfoLabel: {
-//   fontSize: 12,
-//   color: '#9CA3AF',
-//   marginBottom: 4,
-// },
-
-// motorStateRow: {
-//   flexDirection: 'row',
-//   alignItems: 'center',
-// },
-
-// motorStateText: {
-//   fontSize: 14,
-//   fontWeight: '600',
-//   color: '#EF4444',
-// },
-
-// motorOffDot: {
-//   width: 8,
-//   height: 8,
-//   borderRadius: 4,
-//   backgroundColor: '#EF4444',
-//   marginLeft: 7,
-// },
-
-// motorTimeText: {
-//   fontSize: 14,
-//   fontWeight: '500',
-//   color: '#374151',
-// },
-// });
-
-
 
 
 import {
@@ -1084,6 +32,11 @@ import {
   getStageProcessLogs,
 } from '../../api/inletApi';
 
+import {
+  connectHeartbeatMqtt,
+  HeartbeatStatus,
+} from '../../api/mqttHeartbeat';
+
 export default function MixingTankScreen() {
   const router = useRouter();
 
@@ -1096,408 +49,498 @@ export default function MixingTankScreen() {
 
   const [stageData, setStageData] = useState<any>(null);
   const [processLogs, setProcessLogs] =
-  useState<any[]>([]);
+    useState<any[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [heartbeatStatus, setHeartbeatStatus] =
+    useState<HeartbeatStatus>('OFFLINE');
 
+  // =====================================================
+  // MIXING TANK MQTT HEARTBEAT
+  // =====================================================
+
+  useFocusEffect(
+    useCallback(() => {
+      let disconnect: (() => void) | undefined;
+      let isActive = true;
+
+      const startHeartbeat = async () => {
+        try {
+          const controllerId = await AsyncStorage.getItem(
+            'mixingTankControllerId'
+          );
+
+          console.log(
+            'Mixing Tank Controller ID:',
+            controllerId
+          );
+
+          if (!isActive || !controllerId) {
+            console.log(
+              'Mixing Tank Controller ID not found'
+            );
+            return;
+          }
+
+          disconnect = connectHeartbeatMqtt(
+            controllerId,
+            (status: HeartbeatStatus) => {
+              console.log(
+                'Mixing Tank Heartbeat Status:',
+                status
+              );
+
+              setHeartbeatStatus(status);
+            }
+          );
+        } catch (error) {
+          console.log(
+            'Mixing Tank MQTT Error:',
+            error
+          );
+        }
+      };
+
+      console.log('Connecting Mixing Tank MQTT...');
+
+      startHeartbeat();
+
+      return () => {
+        console.log('Disconnecting Mixing Tank MQTT...');
+
+        isActive = false;
+        disconnect?.();
+
+        setHeartbeatStatus('OFFLINE');
+      };
+    }, [])
+  );
   // ================= GET MIXING TANK DATA =================
 
-// =====================================================
-// FETCH MIXING TANK STAGE STATUS
-// =====================================================
-
-const fetchMixingTankStatus =
-  useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const stageId =
-        await AsyncStorage.getItem(
-          'mixingTankStageId'
-        );
-
-      console.log(
-        'Stored Mixing Tank Stage ID:',
-        stageId
-      );
-
-      if (!stageId) {
-        console.log(
-          '❌ Mixing Tank Stage ID not found'
-        );
-        return;
-      }
-
-      const numericStageId =
-        Number(stageId);
-
-      if (isNaN(numericStageId)) {
-        console.log(
-          '❌ Invalid Mixing Tank Stage ID:',
-          stageId
-        );
-        return;
-      }
-
-      console.log(
-        'Calling Mixing Tank Stage Status API:',
-        numericStageId
-      );
-
-      const response =
-        await getStageStatus(
-          numericStageId
-        );
-
-      console.log(
-        'Mixing Tank Stage Status:',
-        JSON.stringify(
-          response,
-          null,
-          2
-        )
-      );
-
-      if (
-        response?.success &&
-        response?.data
-      ) {
-        setStageData(
-          response.data
-        );
-
-        const stageStatus =
-          String(
-            response.data?.status || ''
-          ).toUpperCase();
-
-        console.log(
-          'Current Mixing Tank Status:',
-          stageStatus
-        );
-
-        if (
-          stageStatus === 'RUNNING' ||
-          stageStatus === 'IN_PROGRESS'
-        ) {
-          setSystemRunning(true);
-        }
-
-        if (
-          stageStatus === 'COMPLETED' ||
-          stageStatus === 'STOPPED'
-        ) {
-          setSystemRunning(false);
-        }
-
-        console.log(
-          'Mixing Tank Equipment:',
-          JSON.stringify(
-            response.data?.equipment,
-            null,
-            2
-          )
-        );
-
-        console.log(
-          'Mixing Tank Processes:',
-          JSON.stringify(
-            response.data?.processes,
-            null,
-            2
-          )
-        );
-      }
-    } catch (error: any) {
-      console.log(
-        '❌ Mixing Tank Stage Status Error:',
-        error.response?.data ||
-          error.message
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   // =====================================================
-// FETCH MIXING TANK PROCESS LOGS
-// =====================================================
+  // FETCH MIXING TANK STAGE STATUS
+  // =====================================================
 
-const fetchStageProcessLogs =
-  useCallback(async () => {
-    try {
-      const stageId =
-        await AsyncStorage.getItem(
-          'mixingTankStageId'
-        );
+  const fetchMixingTankStatus =
+    useCallback(async () => {
+      try {
+        setLoading(true);
 
-      console.log(
-        'Mixing Tank Process Logs Stage ID:',
-        stageId
-      );
+        const stageId =
+          await AsyncStorage.getItem(
+            'mixingTankStageId'
+          );
 
-      if (!stageId) {
         console.log(
-          '❌ Mixing Tank Stage ID not found'
-        );
-        return;
-      }
-
-      const numericStageId =
-        Number(stageId);
-
-      if (isNaN(numericStageId)) {
-        console.log(
-          '❌ Invalid Mixing Tank Stage ID:',
+          'Stored Mixing Tank Stage ID:',
           stageId
         );
-        return;
-      }
 
-      const response =
-        await getStageProcessLogs(
+        if (!stageId) {
+          console.log(
+            '❌ Mixing Tank Stage ID not found'
+          );
+          return;
+        }
+
+        const numericStageId =
+          Number(stageId);
+
+        if (isNaN(numericStageId)) {
+          console.log(
+            '❌ Invalid Mixing Tank Stage ID:',
+            stageId
+          );
+          return;
+        }
+
+        console.log(
+          'Calling Mixing Tank Stage Status API:',
           numericStageId
         );
 
-      console.log(
-        'Mixing Tank Process Logs:',
-        JSON.stringify(
-          response,
-          null,
-          2
-        )
-      );
+        const response =
+          await getStageStatus(
+            numericStageId
+          );
 
-      if (
-        response?.success &&
-        Array.isArray(
+        console.log(
+          'Mixing Tank Stage Status:',
+          JSON.stringify(
+            response,
+            null,
+            2
+          )
+        );
+
+        if (
+          response?.success &&
           response?.data
-        )
-      ) {
-        setProcessLogs(
-          response.data
-        );
-      } else {
-        setProcessLogs([]);
-      }
-    } catch (error: any) {
-      console.log(
-        '❌ Mixing Tank Process Logs Error:',
-        error.response?.data ||
+        ) {
+          setStageData(
+            response.data
+          );
+
+          const stageStatus =
+            String(
+              response.data?.status || ''
+            ).toUpperCase();
+
+          console.log(
+            'Current Mixing Tank Status:',
+            stageStatus
+          );
+
+          if (
+            stageStatus === 'RUNNING' ||
+            stageStatus === 'IN_PROGRESS'
+          ) {
+            setSystemRunning(true);
+          }
+
+          if (
+            stageStatus === 'COMPLETED' ||
+            stageStatus === 'STOPPED'
+          ) {
+            setSystemRunning(false);
+          }
+
+          console.log(
+            'Mixing Tank Equipment:',
+            JSON.stringify(
+              response.data?.equipment,
+              null,
+              2
+            )
+          );
+
+          console.log(
+            'Mixing Tank Processes:',
+            JSON.stringify(
+              response.data?.processes,
+              null,
+              2
+            )
+          );
+        }
+      } catch (error: any) {
+        console.log(
+          '❌ Mixing Tank Stage Status Error:',
+          error.response?.data ||
           error.message
-      );
-    }
-  }, []);
+        );
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+
+  // =====================================================
+  // FETCH MIXING TANK PROCESS LOGS
+  // =====================================================
+
+  const fetchStageProcessLogs =
+    useCallback(async () => {
+      try {
+        const stageId =
+          await AsyncStorage.getItem(
+            'mixingTankStageId'
+          );
+
+        console.log(
+          'Mixing Tank Process Logs Stage ID:',
+          stageId
+        );
+
+        if (!stageId) {
+          console.log(
+            '❌ Mixing Tank Stage ID not found'
+          );
+          return;
+        }
+
+        const numericStageId =
+          Number(stageId);
+
+        if (isNaN(numericStageId)) {
+          console.log(
+            '❌ Invalid Mixing Tank Stage ID:',
+            stageId
+          );
+          return;
+        }
+
+        const response =
+          await getStageProcessLogs(
+            numericStageId
+          );
+
+        console.log(
+          'Mixing Tank Process Logs:',
+          JSON.stringify(
+            response,
+            null,
+            2
+          )
+        );
+
+        if (
+          response?.success &&
+          Array.isArray(
+            response?.data
+          )
+        ) {
+          setProcessLogs(
+            response.data
+          );
+        } else {
+          setProcessLogs([]);
+        }
+      } catch (error: any) {
+        console.log(
+          '❌ Mixing Tank Process Logs Error:',
+          error.response?.data ||
+          error.message
+        );
+      }
+    }, []);
 
 
   // =====================================================
-// START MIXING TANK SYSTEM
-// =====================================================
+  // START MIXING TANK SYSTEM
+  // =====================================================
 
-const handleStartSystem =
-  async () => {
-    try {
-      if (systemRunning) {
-        return;
-      }
+  const handleStartSystem =
+    async () => {
+      try {
+        if (systemRunning) {
+          return;
+        }
 
-      const stageId =
-        await AsyncStorage.getItem(
-          'mixingTankStageId'
-        );
+        const stageId =
+          await AsyncStorage.getItem(
+            'mixingTankStageId'
+          );
 
-      console.log(
-        'Start Mixing Tank Stage ID:',
-        stageId
-      );
-
-      if (!stageId) {
         console.log(
-          '❌ Mixing Tank Stage ID not found'
+          'Start Mixing Tank Stage ID:',
+          stageId
         );
-        return;
-      }
 
-      const numericStageId =
-        Number(stageId);
+        if (!stageId) {
+          console.log(
+            '❌ Mixing Tank Stage ID not found'
+          );
+          return;
+        }
 
-      if (isNaN(numericStageId)) {
+        const numericStageId =
+          Number(stageId);
+
+        if (isNaN(numericStageId)) {
+          console.log(
+            '❌ Invalid Stage ID'
+          );
+          return;
+        }
+
         console.log(
-          '❌ Invalid Stage ID'
-        );
-        return;
-      }
-
-      console.log(
-        '🚀 Starting Mixing Tank Stage:',
-        numericStageId
-      );
-
-      const response =
-        await startTreatmentStage(
+          '🚀 Starting Mixing Tank Stage:',
           numericStageId
         );
 
-      console.log(
-        'Start Mixing Tank Response:',
-        JSON.stringify(
-          response,
-          null,
-          2
-        )
-      );
+        const response =
+          await startTreatmentStage(
+            numericStageId
+          );
 
-      if (response?.success) {
-        setSystemRunning(true);
+        console.log(
+          'Start Mixing Tank Response:',
+          JSON.stringify(
+            response,
+            null,
+            2
+          )
+        );
 
-        await fetchMixingTankStatus();
-        await fetchStageProcessLogs();
-      }
-    } catch (error: any) {
-      console.log(
-        '❌ Start Mixing Tank Error:',
-        error.response?.data ||
+        if (response?.success) {
+          setSystemRunning(true);
+
+          await fetchMixingTankStatus();
+          await fetchStageProcessLogs();
+        }
+      } catch (error: any) {
+        console.log(
+          '❌ Start Mixing Tank Error:',
+          error.response?.data ||
           error.message
-      );
-    }
-  };
+        );
+      }
+    };
 
 
   // =====================================================
-// STOP MIXING TANK SYSTEM
-// =====================================================
+  // STOP MIXING TANK SYSTEM
+  // =====================================================
 
-const handleStopSystem =
-  async () => {
-    try {
-      const stageId =
-        await AsyncStorage.getItem(
-          'mixingTankStageId'
-        );
+  const handleStopSystem =
+    async () => {
+      try {
+        const stageId =
+          await AsyncStorage.getItem(
+            'mixingTankStageId'
+          );
 
-      if (!stageId) {
+        if (!stageId) {
+          console.log(
+            '❌ Mixing Tank Stage ID not found'
+          );
+          return;
+        }
+
+        const numericStageId =
+          Number(stageId);
+
+        if (isNaN(numericStageId)) {
+          console.log(
+            '❌ Invalid Stage ID'
+          );
+          return;
+        }
+
         console.log(
-          '❌ Mixing Tank Stage ID not found'
-        );
-        return;
-      }
-
-      const numericStageId =
-        Number(stageId);
-
-      if (isNaN(numericStageId)) {
-        console.log(
-          '❌ Invalid Stage ID'
-        );
-        return;
-      }
-
-      console.log(
-        '🛑 Stopping Mixing Tank Stage:',
-        numericStageId
-      );
-
-      const response =
-        await stopTreatmentStage(
+          '🛑 Stopping Mixing Tank Stage:',
           numericStageId
         );
 
-      console.log(
-        'Stop Mixing Tank Response:',
-        JSON.stringify(
-          response,
-          null,
-          2
-        )
-      );
+        const response =
+          await stopTreatmentStage(
+            numericStageId
+          );
 
-      if (response?.success) {
-        setSystemRunning(false);
+        console.log(
+          'Stop Mixing Tank Response:',
+          JSON.stringify(
+            response,
+            null,
+            2
+          )
+        );
 
-        await fetchMixingTankStatus();
-        await fetchStageProcessLogs();
-      }
-    } catch (error: any) {
-      console.log(
-        '❌ Stop Mixing Tank Error:',
-        error.response?.data ||
+        if (response?.success) {
+          setSystemRunning(false);
+
+          await fetchMixingTankStatus();
+          await fetchStageProcessLogs();
+        }
+      } catch (error: any) {
+        console.log(
+          '❌ Stop Mixing Tank Error:',
+          error.response?.data ||
           error.message
-      );
-    }
-  };
+        );
+      }
+    };
 
-  
+
 
   // ================= POLLING =================
 
-// =====================================================
-// POLLING
-// =====================================================
+  // =====================================================
+  // POLLING
+  // =====================================================
 
-useFocusEffect(
-  useCallback(() => {
-    fetchMixingTankStatus();
+  useFocusEffect(
+    useCallback(() => {
+      fetchMixingTankStatus();
 
-    fetchStageProcessLogs();
+      fetchStageProcessLogs();
 
-    const interval =
-      setInterval(() => {
-        fetchMixingTankStatus();
+      const interval =
+        setInterval(() => {
+          fetchMixingTankStatus();
 
-        fetchStageProcessLogs();
-      }, 3000);
+          fetchStageProcessLogs();
+        }, 3000);
 
-    return () => {
-      clearInterval(interval);
-    };
-  }, [
-    fetchMixingTankStatus,
-    fetchStageProcessLogs,
-  ])
-);
-  
+      return () => {
+        clearInterval(interval);
+      };
+    }, [
+      fetchMixingTankStatus,
+      fetchStageProcessLogs,
+    ])
+  );
+
 
   // ================= EQUIPMENT DATA =================
 
-  const equipments =
-    stageData?.equipment || [];
+  // const equipments =
+  //   stageData?.equipment || [];
 
-  // Solenoid Valves
+  // // Solenoid Valves
 
-  const solenoidValves =
-    equipments.filter(
-      (equipment: any) =>
-        equipment.equipment_type ===
-        'Solenoid Valves'
-    );
+  // const solenoidValves =
+  //   equipments.filter(
+  //     (equipment: any) =>
+  //       equipment.equipment_type ===
+  //       'Solenoid Valves'
+  //   );
 
-  // Inlet Pumps
+  // // Inlet Pumps
 
-  const inletPumps =
-    equipments.filter(
-      (equipment: any) =>
-        equipment.equipment_type
-          ?.toLowerCase()
-          .includes('inlet pump')
-    );
+  // const inletPumps =
+  //   equipments.filter(
+  //     (equipment: any) =>
+  //       equipment.equipment_type
+  //         ?.toLowerCase()
+  //         .includes('inlet pump')
+  //   );
 
-  // Contactor Sensors
+  // // Contactor Sensors
 
-  const contactorSensors =
-    equipments.filter(
-      (equipment: any) =>
-        equipment.equipment_type ===
-        'Contactor Sensors'
-    );
+  // const contactorSensors =
+  //   equipments.filter(
+  //     (equipment: any) =>
+  //       equipment.equipment_type ===
+  //       'Contactor Sensors'
+  //   );
 
-  // Motor
+  // // Motor
 
-  const motor =
-    equipments.find(
-      (equipment: any) =>
-        equipment.equipment_type ===
-        'Motor'
-    );
+  // const motor =
+  //   equipments.find(
+  //     (equipment: any) =>
+  //       equipment.equipment_type ===
+  //       'Motor'
+  //   );
+
+
+  const equipments = stageData?.equipment || [];
+
+  const solenoidValves = equipments.filter(
+    (equipment: any) =>
+      equipment.equipment_type === 'Solenoid Valves'
+  );
+
+  const inletPumps = equipments.filter(
+    (equipment: any) =>
+      equipment.equipment_type === 'Inlet Pump'
+  );
+
+  const flowSensors = equipments.filter(
+    (equipment: any) =>
+      equipment.equipment_type === 'Flow Sensor'
+  );
+
+  const levelSensors = equipments.filter(
+    (equipment: any) =>
+      equipment.equipment_type === 'Level Sensor'
+  );
+
+  const motor = equipments.find(
+    (equipment: any) =>
+      equipment.equipment_type === 'Motor'
+  );
 
   // ================= TIME FORMAT =================
 
@@ -1643,15 +686,34 @@ useFocusEffect(
         </View>
 
         <View
-          style={styles.offlineBadge}
+          style={[
+            styles.offlineBadge,
+            heartbeatStatus === 'ONLINE'
+              ? styles.onlineBadge
+              : styles.offlineBadge,
+          ]}
         >
+          <View
+            style={[
+              styles.statusDot,
+              {
+                backgroundColor:
+                  heartbeatStatus === 'ONLINE' ? '#16A34A' : '#DC2626',
+              },
+            ]}
+          />
 
           <Text
-            style={styles.offlineText}
+            style={[
+              styles.offlineText,
+              {
+                color:
+                  heartbeatStatus === 'ONLINE' ? '#16A34A' : '#DC2626',
+              },
+            ]}
           >
-            Offline
+            {heartbeatStatus === 'ONLINE' ? 'Online' : 'Offline'}
           </Text>
-
         </View>
 
       </View>
@@ -1662,75 +724,75 @@ useFocusEffect(
         }}
       >
 
-      {/* =================================================
+        {/* =================================================
     SYSTEM OVERVIEW
 ================================================= */}
 
-<View style={styles.card}>
+        <View style={styles.card}>
 
-  <Text
-    style={styles.sectionTitle}
-  >
-    System Overview
-  </Text>
+          <Text
+            style={styles.sectionTitle}
+          >
+            System Overview
+          </Text>
 
-  <TouchableOpacity
-    style={[
-      styles.startBtn,
-      systemRunning &&
-        styles.startBtnDisabled,
-    ]}
-    activeOpacity={0.85}
-    onPress={
-      handleStartSystem
-    }
-    disabled={
-      systemRunning
-    }
-  >
+          <TouchableOpacity
+            style={[
+              styles.startBtn,
+              systemRunning &&
+              styles.startBtnDisabled,
+            ]}
+            activeOpacity={0.85}
+            onPress={
+              handleStartSystem
+            }
+            disabled={
+              systemRunning
+            }
+          >
 
-    <View
-      style={styles.startContent}
-    >
+            <View
+              style={styles.startContent}
+            >
 
-      <Ionicons
-        name="power"
-        size={20}
-        color="#fff"
-      />
+              <Ionicons
+                name="power"
+                size={20}
+                color="#fff"
+              />
 
-      <Text
-        style={styles.startText}
-      >
-        {systemRunning
-          ? 'SYSTEM RUNNING'
-          : 'START SYSTEM'}
-      </Text>
+              <Text
+                style={styles.startText}
+              >
+                {systemRunning
+                  ? 'SYSTEM RUNNING'
+                  : 'START SYSTEM'}
+              </Text>
 
-    </View>
+            </View>
 
-  </TouchableOpacity>
+          </TouchableOpacity>
 
-  <TouchableOpacity
-    style={styles.stopBtn}
-    activeOpacity={0.85}
-    onPress={
-      handleStopSystem
-    }
-    disabled={
-      !systemRunning
-    }
-  >
+          <TouchableOpacity
+            style={styles.stopBtn}
+            activeOpacity={0.85}
+            onPress={
+              handleStopSystem
+            }
+            disabled={
+              !systemRunning
+            }
+          >
 
-    <Text
-      style={styles.stopText}
-    >
-      ■ STOP
-    </Text>
+            <Text
+              style={styles.stopText}
+            >
+              ■ STOP
+            </Text>
 
-  </TouchableOpacity>
+          </TouchableOpacity>
 
-</View>
+        </View>
 
         {/* =================================================
             SOLENOID VALVES
@@ -1763,8 +825,7 @@ useFocusEffect(
                   }
                   label={
                     equipment.name ||
-                    `Valve ${
-                      index + 1
+                    `Valve ${index + 1
                     }`
                   }
                   value={
@@ -1815,6 +876,38 @@ useFocusEffect(
 
           )}
 
+        </Card>
+
+        {/* =================================================
+    FLOW SENSOR
+================================================= */}
+
+        <Card
+          title="Flow Sensor"
+          subtitle={`${flowSensors.length} Sensors`}
+          image={require('../../../assets/images/flow-sensor.png')}
+          active={
+            String(flowSensors[0]?.status || '').toUpperCase() === 'ACTIVE'
+          }
+          status={flowSensors[0]?.status || '--'}
+        >
+          {flowSensors.length > 0 ? (
+            flowSensors.map(
+              (equipment: any, index: number) => (
+                <ValveRow
+                  key={equipment.id || index}
+                  label={equipment.name || `Flow Sensor ${index + 1}`}
+                  value={equipment.current_state || '--'}
+                  active={
+                    String(equipment.current_state || '').toUpperCase() === 'ON'
+                  }
+                  status={equipment.status || '--'}
+                />
+              )
+            )
+          ) : (
+            <Text>No Flow Sensor data available</Text>
+          )}
         </Card>
 
         {/* =================================================
@@ -1882,8 +975,7 @@ useFocusEffect(
                   }
                   label={
                     equipment.name ||
-                    `Pump ${
-                      index + 1
+                    `Pump ${index + 1
                     }`
                   }
                   status={
@@ -1944,81 +1036,36 @@ useFocusEffect(
 
 
         {/* =================================================
-    CONTACTOR SENSORS
+    LEVEL SENSOR
 ================================================= */}
 
-<Card
-  title={
-    contactorSensors[0]?.equipment_type ||
-    'Contactor Sensors'
-  }
-  subtitle={`${contactorSensors.length || 2} Sensors`}
-  image={require('../../../assets/images/contactor.png')}
-  active={
-    String(
-      contactorSensors[0]?.status || ''
-    ).toUpperCase() === 'ACTIVE'
-  }
-  status={
-    contactorSensors[0]?.status || '--'
-  }
->
-  {contactorSensors.length > 0 ? (
-
-    contactorSensors.map(
-      (
-        equipment: any,
-        index: number
-      ) => (
-
-        <Row
-          key={
-            equipment.id ||
-            index
-          }
-          label={
-            equipment.name ||
-            `Sensor ${index + 1}`
-          }
-          value={
-            equipment.current_state ||
-            '--'
-          }
+        <Card
+          title="Level Sensor"
+          subtitle={`${levelSensors.length} Sensors`}
+          image={require('../../../assets/images/contactor.png')}
           active={
-            String(
-              equipment.current_state || ''
-            ).toUpperCase() === 'ON'
+            String(levelSensors[0]?.status || '').toUpperCase() === 'ACTIVE'
           }
-          status={
-            equipment.status ||
-            '--'
-          }
-        />
-
-      )
-    )
-
-  ) : (
-
-    <>
-      <Row
-        label="Sensor 1"
-        value="--"
-        active={false}
-        status="--"
-      />
-
-      <Row
-        label="Sensor 2"
-        value="--"
-        active={false}
-        status="--"
-      />
-    </>
-
-  )}
-
-</Card>
+          status={levelSensors[0]?.status || '--'}
+        >
+          {levelSensors.length > 0 ? (
+            levelSensors.map(
+              (equipment: any, index: number) => (
+                <ValveRow
+                  key={equipment.id || index}
+                  label={equipment.name || `Level Sensor ${index + 1}`}
+                  value={equipment.current_state || '--'}
+                  active={
+                    String(equipment.current_state || '').toUpperCase() === 'ON'
+                  }
+                  status={equipment.status || '--'}
+                />
+              )
+            )
+          ) : (
+            <Text>No Level Sensor data available</Text>
+          )}
+        </Card>
 
         {/* =================================================
             MOTOR SECTION
@@ -2087,22 +1134,22 @@ useFocusEffect(
 
             </View> */}
             <View
-  style={[
-    styles.deactiveBtn,
-    String(motor?.status || '').toUpperCase() === 'ACTIVE' &&
-      styles.activeBtn,
-  ]}
->
-  <Text
-    style={[
-      styles.deactiveText,
-      String(motor?.status || '').toUpperCase() === 'ACTIVE' &&
-        styles.activeText,
-    ]}
-  >
-    {motor?.status || '--'}
-  </Text>
-</View>
+              style={[
+                styles.deactiveBtn,
+                String(motor?.status || '').toUpperCase() === 'ACTIVE' &&
+                styles.activeBtn,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.deactiveText,
+                  String(motor?.status || '').toUpperCase() === 'ACTIVE' &&
+                  styles.activeText,
+                ]}
+              >
+                {motor?.status || '--'}
+              </Text>
+            </View>
 
           </View>
 
@@ -2146,7 +1193,7 @@ useFocusEffect(
                         String(
                           motor?.current_state
                         ).toUpperCase() ===
-                        'ON'
+                          'ON'
                           ? '#10B981'
                           : '#EF4444',
                     },
@@ -2164,7 +1211,7 @@ useFocusEffect(
                         String(
                           motor?.current_state
                         ).toUpperCase() ===
-                        'ON'
+                          'ON'
                           ? '#10B981'
                           : '#EF4444',
                     },
@@ -2299,7 +1346,7 @@ useFocusEffect(
                             >
 
                               {equipmentType ===
-                              'Solenoid Valves' ? (
+                                'Solenoid Valves' ? (
 
                                 <MaterialCommunityIcons
                                   name="pipe-valve"
@@ -2386,12 +1433,12 @@ useFocusEffect(
                                   {
                                     color:
                                       equipmentState ===
-                                      'ON'
+                                        'ON'
                                         ? '#16A34A'
                                         : equipmentState ===
                                           'OFF'
-                                        ? '#DC2626'
-                                        : '#6B7280',
+                                          ? '#DC2626'
+                                          : '#6B7280',
                                   },
                                 ]}
                               >
@@ -2405,12 +1452,12 @@ useFocusEffect(
                                 }
                               >
                                 {equipmentState ===
-                                'ON'
+                                  'ON'
                                   ? 'Start Time'
                                   : equipmentState ===
                                     'OFF'
-                                  ? 'End Time'
-                                  : '--'}
+                                    ? 'End Time'
+                                    : '--'}
                               </Text>
 
                               <Text
@@ -2419,16 +1466,16 @@ useFocusEffect(
                                 }
                               >
                                 {equipmentState ===
-                                'ON'
+                                  'ON'
                                   ? formatTime(
-                                      item?.started_at
-                                    )
+                                    item?.started_at
+                                  )
                                   : equipmentState ===
                                     'OFF'
-                                  ? formatTime(
+                                    ? formatTime(
                                       item?.completed_at
                                     )
-                                  : '--'}
+                                    : '--'}
                               </Text>
 
                             </View>
@@ -2449,17 +1496,17 @@ useFocusEffect(
 
           {(!stageData?.processes ||
             stageData.processes.length ===
-              0) && (
+            0) && (
 
-            <Text
+              <Text
               // style={
               //   styles.noDataText
               // }
-            >
-              No automatic process data
-            </Text>
+              >
+                No automatic process data
+              </Text>
 
-          )}
+            )}
 
         </View>
 
@@ -2560,96 +1607,96 @@ useFocusEffect(
     LOG
 ================================================= */}
 
-<View style={styles.card}>
+        <View style={styles.card}>
 
-  <View
-    style={styles.logHeader}
-  >
-
-    <View>
-      <Text
-        style={styles.sectionTitle}
-      >
-        Log
-      </Text>
-
-      <Text
-        style={styles.recentActivity}
-      >
-        Recent Activity
-      </Text>
-    </View>
-
-    <TouchableOpacity>
-      <Text
-        style={styles.viewAll}
-      >
-        View All ›
-      </Text>
-    </TouchableOpacity>
-
-  </View>
-
-  {processLogs.map(
-    (
-      log: any,
-      index: number
-    ) => {
-
-      const processName =
-        log?.process_name ||
-        '--';
-
-      const logTime =
-        log?.started_at ||
-        log?.completed_at ||
-        null;
-
-      return (
-        <TouchableOpacity
-          style={styles.logRow}
-          key={
-            log?.id ||
-            log?.execution_id ||
-            index
-          }
-        >
-
-          <Text
-            style={styles.logTime}
+          <View
+            style={styles.logHeader}
           >
-            {formatTime(
-              logTime
+
+            <View>
+              <Text
+                style={styles.sectionTitle}
+              >
+                Log
+              </Text>
+
+              <Text
+                style={styles.recentActivity}
+              >
+                Recent Activity
+              </Text>
+            </View>
+
+            <TouchableOpacity>
+              <Text
+                style={styles.viewAll}
+              >
+                View All ›
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+
+          {processLogs.map(
+            (
+              log: any,
+              index: number
+            ) => {
+
+              const processName =
+                log?.process_name ||
+                '--';
+
+              const logTime =
+                log?.started_at ||
+                log?.completed_at ||
+                null;
+
+              return (
+                <TouchableOpacity
+                  style={styles.logRow}
+                  key={
+                    log?.id ||
+                    log?.execution_id ||
+                    index
+                  }
+                >
+
+                  <Text
+                    style={styles.logTime}
+                  >
+                    {formatTime(
+                      logTime
+                    )}
+                  </Text>
+
+                  <Text
+                    style={styles.logMessage}
+                  >
+                    {processName}
+                  </Text>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color="#bdbdbd"
+                  />
+
+                </TouchableOpacity>
+              );
+            }
+          )}
+
+          {processLogs.length ===
+            0 && (
+              <Text
+              // style={styles.noDataText}
+              >
+                No recent activity
+              </Text>
             )}
-          </Text>
 
-          <Text
-            style={styles.logMessage}
-          >
-            {processName}
-          </Text>
-
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color="#bdbdbd"
-          />
-
-        </TouchableOpacity>
-      );
-    }
-  )}
-
-  {processLogs.length ===
-    0 && (
-    <Text
-      // style={styles.noDataText}
-    >
-      No recent activity
-    </Text>
-  )}
-
-</View>
+        </View>
       </ScrollView>
 
     </SafeAreaView>
@@ -2707,8 +1754,8 @@ function Card({
             style={[
               styles.deactiveBtn,
               String(status || '').toUpperCase() ===
-                'ACTIVE' &&
-                styles.activeBtn,
+              'ACTIVE' &&
+              styles.activeBtn,
             ]}
           >
 
@@ -2716,8 +1763,8 @@ function Card({
               style={[
                 styles.deactiveText,
                 String(status || '').toUpperCase() ===
-                  'ACTIVE' &&
-                  styles.activeText,
+                'ACTIVE' &&
+                styles.activeText,
               ]}
             >
               {status || '--'}
@@ -3073,7 +2120,7 @@ function ProcessRow({
     >
 
       <View
-        // style={styles.processLeft}
+      // style={styles.processLeft}
       >
 
         <View
@@ -3112,7 +2159,7 @@ function ProcessRow({
           )}
 
           <Text
-            // style={styles.processText}
+          // style={styles.processText}
           >
             {text}
           </Text>
@@ -3122,7 +2169,7 @@ function ProcessRow({
       </View>
 
       <View
-        // style={styles.processRight}
+      // style={styles.processRight}
       >
 
         <Text
@@ -3276,21 +2323,33 @@ const styles =
     },
 
     offlineBadge: {
-      position:
-        'absolute',
+      position: 'absolute',
       right: 16,
       top: 16,
-      backgroundColor:
-        '#E5E7EB',
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#aa11112f',
       paddingHorizontal: 12,
-      paddingVertical: 4,
+      paddingVertical: 5,
       borderRadius: 20,
     },
 
+    onlineBadge: {
+      backgroundColor: '#DCFCE7',
+      borderColor: '#86EFAC',
+      borderWidth: 1,
+    },
+
     offlineText: {
-      color: '#6B7280',
       fontSize: 12,
-      fontWeight: '500',
+      fontWeight: '600',
+    },
+
+    statusDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      marginRight: 6,
     },
 
     card: {
@@ -3920,8 +2979,8 @@ const styles =
       color: '#374151',
     },
     startBtnDisabled: {
-  backgroundColor: '#9CA3AF',
-  opacity: 0.6,
-},
+      backgroundColor: '#9CA3AF',
+      opacity: 0.6,
+    },
 
   });

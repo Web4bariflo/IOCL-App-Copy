@@ -266,7 +266,20 @@ export default function DashboardScreen() {
 
         // Store Mixing Tank ID
 
+        // if (mixingTankStage) {
+        //   await AsyncStorage.setItem(
+        //     'mixingTankStageId',
+        //     String(mixingTankStage.id)
+        //   );
+
+        //   console.log(
+        //     'Mixing Tank ID:',
+        //     mixingTankStage.id
+        //   );
+        // }
+
         if (mixingTankStage) {
+          // Store Mixing Tank Stage ID
           await AsyncStorage.setItem(
             'mixingTankStageId',
             String(mixingTankStage.id)
@@ -276,6 +289,19 @@ export default function DashboardScreen() {
             'Mixing Tank ID:',
             mixingTankStage.id
           );
+
+          // Store Mixing Tank Controller ID
+          if (mixingTankStage.controller_id) {
+            await AsyncStorage.setItem(
+              'mixingTankControllerId',
+              String(mixingTankStage.controller_id)
+            );
+
+            console.log(
+              'Mixing Tank Controller ID:',
+              mixingTankStage.controller_id
+            );
+          }
         }
 
 
@@ -477,6 +503,15 @@ export default function DashboardScreen() {
         router.push('/desludging/settings');
         break;
 
+      // -----------------------------------------------------
+      // SCREENING TANK
+      // -----------------------------------------------------
+
+      case 'Screening Tank':
+        setIsMenuOpen(false);
+        router.push('/screening/settings');
+        break;
+
       default:
         break;
     }
@@ -492,6 +527,7 @@ export default function DashboardScreen() {
     'Mixing Tank System',
     'Flocculation System',
     'Desludging System',
+    'Screening System',
   ];
 
   return (
@@ -1074,6 +1110,23 @@ export default function DashboardScreen() {
                         setShowMixingDropdown(false);
                         setShowFlocculationDropdown(false);
                         setShowDesludgingDropdown(false);
+
+                        return;
+                      }
+
+                      // -------------------------------------------------
+                      // SCREENING SYSTEM
+                      // -------------------------------------------------
+
+                      if (item === 'Screening System') {
+                        handleSystemPress('Screening System');
+
+                        setShowCoagulantDropdown(false);
+                        setShowMixingDropdown(false);
+                        setShowFlocculationDropdown(false);
+                        setShowDesludgingDropdown(false);
+
+                        return;
                       }
                     }}
                     activeOpacity={0.7}
@@ -1429,7 +1482,66 @@ export default function DashboardScreen() {
                         </Text>
                       </TouchableOpacity>
                     )}
+
+                  {/* =================================================
+    SCREENING SYSTEM
+================================================= */}
+
+                  {item === 'Screening System' &&
+                    expandedSystem === 'Screening System' && (
+                      <View style={styles.dropdownContainer}>
+
+                        {/* SCREENING TANK */}
+
+                        <TouchableOpacity
+                          style={styles.subSystemMenuItem}
+                          onPress={() =>
+                            handleSubSystemPress('Screening Tank')
+                          }
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.subSystemMenuText}>
+                            Screening Tank
+                          </Text>
+
+                          <MaterialCommunityIcons
+                            name={
+                              expandedSubSystem === 'Screening Tank'
+                                ? 'chevron-up'
+                                : 'chevron-down'
+                            }
+                            size={19}
+                            color="#6B7280"
+                          />
+                        </TouchableOpacity>
+
+                        {/* SCREENING TANK SETTINGS */}
+
+                        {expandedSubSystem === 'Screening Tank' && (
+                          <TouchableOpacity
+                            style={styles.settingsMenuItem}
+                            onPress={() =>
+                              handleSettingsPress('Screening Tank')
+                            }
+                            activeOpacity={0.7}
+                          >
+                            <MaterialCommunityIcons
+                              name="cog-outline"
+                              size={21}
+                              color="#159AA3"
+                            />
+
+                            <Text style={styles.settingsMenuText}>
+                              Settings
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                      </View>
+                    )}
+
                 </View>
+
               ))}
             </ScrollView>
 

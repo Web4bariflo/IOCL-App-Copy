@@ -16,7 +16,7 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
- 
+
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -69,71 +69,125 @@ export default function WastewaterScreen() {
 
   // Automatic Process data from API
 
-const automaticProcesses = stageData?.timeline || [];
+  const automaticProcesses = stageData?.timeline || [];
 
   const [processLogs, setProcessLogs] = useState<any[]>([]);
 
   const [heartbeatStatus, setHeartbeatStatus] =
-  useState<HeartbeatStatus>('OFFLINE');
+    useState<HeartbeatStatus>('OFFLINE');
 
   const [liveAlerts, setLiveAlerts] = useState<any[]>([]);
 
   // MQTT Heartbeat Connection
-useFocusEffect(
-  useCallback(() => {
+  // useFocusEffect(
+  //   useCallback(() => {
 
-    console.log('Connecting MQTT Heartbeat...');
+  //     console.log('Connecting MQTT Heartbeat...');
 
-    const disconnect = connectHeartbeatMqtt(
-      (status: HeartbeatStatus) => {
+  //     const disconnect = connectHeartbeatMqtt(
+  //       (status: HeartbeatStatus) => {
 
-        console.log('Controller Heartbeat Status:', status);
+  //         console.log('Controller Heartbeat Status:', status);
 
-        setHeartbeatStatus(status);
+  //         setHeartbeatStatus(status);
 
-      }
-    );
+  //       }
+  //     );
 
-    return () => {
-      console.log('Disconnecting MQTT Heartbeat...');
-      disconnect();
-      setHeartbeatStatus('OFFLINE');
-    };
+  //     return () => {
+  //       console.log('Disconnecting MQTT Heartbeat...');
+  //       disconnect();
+  //       setHeartbeatStatus('OFFLINE');
+  //     };
 
-  }, [])
-);
+  //   }, [])
+  // );
+
+
+  // MQTT Heartbeat Connection
+  useFocusEffect(
+    useCallback(() => {
+      let disconnect: (() => void) | undefined;
+      let isActive = true;
+
+      const startHeartbeat = async () => {
+        try {
+          const controllerId = await AsyncStorage.getItem(
+            'WasteWaterControllerId'
+          );
+
+          console.log('Waste Water Controller ID:', controllerId);
+
+          if (!isActive || !controllerId) {
+            console.log('Waste Water Controller ID not found');
+            return;
+          }
+
+          disconnect = connectHeartbeatMqtt(
+            controllerId,
+            (status: HeartbeatStatus) => {
+              console.log('Waste Water Heartbeat Status:', status);
+              setHeartbeatStatus(status);
+            }
+          );
+        } catch (error) {
+          console.log('MQTT Heartbeat Error:', error);
+        }
+      };
+
+      console.log('Connecting Waste Water MQTT...');
+      startHeartbeat();
+
+      return () => {
+        console.log('Disconnecting Waste Water MQTT...');
+
+        isActive = false;
+        disconnect?.();
+        setHeartbeatStatus('OFFLINE');
+      };
+    }, [])
+  );
+
 
   const fetchStageStatus = useCallback(async () => {
-  try {
-    const stageId = await AsyncStorage.getItem('selectedStageId');
-    if (!stageId) return;
-    const numericStageId = Number(stageId);
+    try {
+      const stageId = await AsyncStorage.getItem('selectedStageId');
+      if (!stageId) return;
+      const numericStageId = Number(stageId);
 
-    if (isNaN(numericStageId)) return;
+      if (isNaN(numericStageId)) return;
 
-    const response = await getStageStatus(numericStageId);
+      const response = await getStageStatus(numericStageId);
 
-    if (response?.success && response?.data) {
-      setStageData(response.data);
+      if (response?.success && response?.data) {
+        setStageData(response.data);
 
-      const stageStatus = String(
-        response.data?.status || ''
-      ).toUpperCase();
+        const stageStatus = String(
+          response.data?.status || ''
+        ).toUpperCase();
 
-      if (stageStatus === 'RUNNING') {
-        setIsSystemRunning(true);
-      } else if (stageStatus === 'COMPLETED') {
-        setIsSystemRunning(false);
+        // if (stageStatus === 'RUNNING') {
+        //   setIsSystemRunning(true);
+        // } else if (stageStatus === 'COMPLETED') {
+        //   setIsSystemRunning(false);
+        // }
+        if (stageStatus === 'RUNNING') {
+          setIsSystemRunning(true);
+        } else if (
+          stageStatus === 'COMPLETED' ||
+          stageStatus === 'STOPPED'
+        ) {
+          setIsSystemRunning(false);
+        }
       }
-    }
 
-  } catch (error: any) {
-    console.log(
-      'Stage Status Fetch Error:',
-      error.response?.data || error.message
-    );
-  }
-}, []);
+    } catch (error: any) {
+      console.log(
+        'Stage Status Fetch Error:',
+        error.response?.data || error.message
+      );
+    }
+  }, []);
 
 
   const fetchStageProcessLogs = useCallback(async () => {
@@ -200,67 +254,67 @@ useFocusEffect(
   }, []);
 
 
-const handleStartSystem = async () => {
-  try {
-    if (isSystemRunning) {
-      return;
-    }
-
-    const stageId = await AsyncStorage.getItem('selectedStageId');
-
-    if (!stageId) {
-      showSnackBar('Wastewater Stage ID not found.', 'error');
-      return;
-    }
-
-    const numericStageId = Number(stageId);
-
-    if (isNaN(numericStageId)) {
-      showSnackBar('Invalid Wastewater Stage ID.', 'error');
-      return;
-    }
-
-    const response = await startTreatmentStage(numericStageId);
-
-    console.log(
-      'Start System API Response:',
-      JSON.stringify(response, null, 2)
-    );
-
-    if (response?.success === true) {
-      const status = String(
-        response.data?.status || ''
-      ).toUpperCase();
-
-      if (status === 'RUNNING') {
-        setIsSystemRunning(true);
+  const handleStartSystem = async () => {
+    try {
+      if (isSystemRunning) {
+        return;
       }
 
-      showSnackBar(
-        response.message ||
-        response.data?.message ||
-        'Treatment stage started successfully!',
-        'success'
+      const stageId = await AsyncStorage.getItem('selectedStageId');
+
+      if (!stageId) {
+        showSnackBar('Wastewater Stage ID not found.', 'error');
+        return;
+      }
+
+      const numericStageId = Number(stageId);
+
+      if (isNaN(numericStageId)) {
+        showSnackBar('Invalid Wastewater Stage ID.', 'error');
+        return;
+      }
+
+      const response = await startTreatmentStage(numericStageId);
+
+      console.log(
+        'Start System API Response:',
+        JSON.stringify(response, null, 2)
       );
 
-      await fetchStageStatus();
-    } else {
-      showSnackBar(
-        response?.message ||
-        response?.data?.message ||
-        'Failed to start treatment stage.',
-        'error'
+      if (response?.success === true) {
+        const status = String(
+          response.data?.status || ''
+        ).toUpperCase();
+
+        if (status === 'RUNNING') {
+          setIsSystemRunning(true);
+        }
+
+        showSnackBar(
+          response.message ||
+          response.data?.message ||
+          'Treatment stage started successfully!',
+          'success'
+        );
+
+        await fetchStageStatus();
+      } else {
+        showSnackBar(
+          response?.message ||
+          response?.data?.message ||
+          'Failed to start treatment stage.',
+          'error'
+        );
+      }
+    } catch (error: any) {
+      console.log(
+        'Start System Error:',
+        error.response?.data || error.message
       );
+
+      showSnackBar(getApiErrorMessage(error), 'error');
     }
-  } catch (error: any) {
-    console.log(
-      'Start System Error:',
-      error.response?.data || error.message
-    );
-
-    showSnackBar(getApiErrorMessage(error), 'error');
-  }
-};
+  };
 
   const handleStopSystem = async () => {
 
@@ -340,21 +394,21 @@ const handleStartSystem = async () => {
   };
 
 
-const formatTime = (timestamp?: string) => {
-  if (!timestamp) return '--';
+  const formatTime = (timestamp?: string) => {
+    if (!timestamp) return '--';
 
-  const date = new Date(timestamp);
+    const date = new Date(timestamp);
 
-  if (isNaN(date.getTime())) return '--';
+    if (isNaN(date.getTime())) return '--';
 
-  return date.toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
-};
+    return date.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  };
 
 
   const formatOnlyTime = (time?: string) => {
@@ -385,46 +439,46 @@ const formatTime = (timestamp?: string) => {
 
   };
 
-    
-const fetchLiveAlerts = useCallback(async () => {
-  try {
-    const stageId = await AsyncStorage.getItem('selectedStageId');
 
-    if (!stageId) {
-      console.log('Stage ID not found for Live Alerts');
-      return;
+  const fetchLiveAlerts = useCallback(async () => {
+    try {
+      const stageId = await AsyncStorage.getItem('selectedStageId');
+
+      if (!stageId) {
+        console.log('Stage ID not found for Live Alerts');
+        return;
+      }
+
+      const numericStageId = Number(stageId);
+
+      if (isNaN(numericStageId)) {
+        console.log('Invalid Stage ID:', stageId);
+        return;
+      }
+
+      const response = await getStageLiveAlerts(numericStageId);
+
+      if (response?.success && Array.isArray(response?.data)) {
+        const latestAlerts = [...response.data]
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.triggered_at).getTime() -
+              new Date(a.triggered_at).getTime()
+          )
+          .slice(0, 5);
+
+        setLiveAlerts(latestAlerts);
+      } else {
+        setLiveAlerts([]);
+      }
+
+    } catch (error: any) {
+      console.log(
+        'Stage Live Alerts Fetch Error:',
+        error.response?.data || error.message
+      );
     }
-
-    const numericStageId = Number(stageId);
-
-    if (isNaN(numericStageId)) {
-      console.log('Invalid Stage ID:', stageId);
-      return;
-    }
-
-    const response = await getStageLiveAlerts(numericStageId);
-
-    if (response?.success && Array.isArray(response?.data)) {
-      const latestAlerts = [...response.data]
-        .sort(
-          (a: any, b: any) =>
-            new Date(b.triggered_at).getTime() -
-            new Date(a.triggered_at).getTime()
-        )
-        .slice(0, 5);
-
-      setLiveAlerts(latestAlerts);
-    } else {
-      setLiveAlerts([]);
-    }
-
-  } catch (error: any) {
-    console.log(
-      'Stage Live Alerts Fetch Error:',
-      error.response?.data || error.message
-    );
-  }
-}, []);
+  }, []);
 
   // useFocusEffect(
 
@@ -461,129 +515,129 @@ const fetchLiveAlerts = useCallback(async () => {
   // );
 
 
-useFocusEffect(
-  useCallback(() => {
-    fetchStageStatus();
-    fetchStageProcessLogs();
-    fetchLiveAlerts();
-
-    const interval = setInterval(() => {
+  useFocusEffect(
+    useCallback(() => {
       fetchStageStatus();
       fetchStageProcessLogs();
       fetchLiveAlerts();
-    }, 5000);
 
-    return () => {
-      clearInterval(interval);
-    };
-  }, [
-    fetchStageStatus,
-    fetchStageProcessLogs,
-    fetchLiveAlerts,
-  ])
-);
+      const interval = setInterval(() => {
+        fetchStageStatus();
+        fetchStageProcessLogs();
+        fetchLiveAlerts();
+      }, 5000);
 
-const formatAlertDateTime = (timestamp?: string) => {
-  if (!timestamp) return '--';
+      return () => {
+        clearInterval(interval);
+      };
+    }, [
+      fetchStageStatus,
+      fetchStageProcessLogs,
+      fetchLiveAlerts,
+    ])
+  );
 
-  const date = new Date(timestamp);
+  const formatAlertDateTime = (timestamp?: string) => {
+    if (!timestamp) return '--';
 
-  if (isNaN(date.getTime())) return '--';
+    const date = new Date(timestamp);
 
-  return date.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-};
+    if (isNaN(date.getTime())) return '--';
 
-// Get equipment from API response
-const equipment = stageData?.equipment || [];
+    return date.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
 
-// Solenoid Valves
-const valves = equipment.filter(
-  (item: any) =>
-    item.equipment_type === 'Solenoid Valves'
-);
+  // Get equipment from API response
+  const equipment = stageData?.equipment || [];
 
-// Flow Sensor
-const flowSensors = equipment.filter(
-  (item: any) =>
-    item.equipment_type === 'Flow Sensor'
-);
+  // Solenoid Valves
+  const valves = equipment.filter(
+    (item: any) =>
+      item.equipment_type === 'Solenoid Valves'
+  );
 
-// Inlet Pump
-const inletPump = equipment.find(
-  (item: any) =>
-    item.equipment_type === 'Inlet Pump'
-);
+  // Flow Sensor
+  const flowSensors = equipment.filter(
+    (item: any) =>
+      item.equipment_type === 'Flow Sensor'
+  );
 
-// Contactor Sensors (Level Sensors)
-const levelSensors = equipment.filter(
-  (item: any) =>
-    item.equipment_type === 'Level Sensor'
-);
+  // Inlet Pump
+  const inletPump = equipment.find(
+    (item: any) =>
+      item.equipment_type === 'Inlet Pump'
+  );
 
-const solenoidValveTitle =
-  valves[0]?.equipment_type || '';
+  // Contactor Sensors (Level Sensors)
+  const levelSensors = equipment.filter(
+    (item: any) =>
+      item.equipment_type === 'Level Sensor'
+  );
 
-const flowSensorTitle =
-  flowSensors[0]?.equipment_type || '';
+  const solenoidValveTitle =
+    valves[0]?.equipment_type || '';
 
-const inletPumpTitle =
-  inletPump?.equipment_type || '';
+  const flowSensorTitle =
+    flowSensors[0]?.equipment_type || '';
 
-const levelSensorTitle =
-  levelSensors[0]?.equipment_type || '';
+  const inletPumpTitle =
+    inletPump?.equipment_type || '';
 
-const Toggle = ({ active }: { active: boolean }) => (
-  <View style={styles.toggleContainer}>
+  const levelSensorTitle =
+    levelSensors[0]?.equipment_type || '';
 
-    <View
-      style={[
-        styles.toggleSide,
-        active && styles.toggleSideActive,
-      ]}
-    >
-      <Text
+  const Toggle = ({ active }: { active: boolean }) => (
+    <View style={styles.toggleContainer}>
+
+      <View
         style={[
-          styles.toggleText,
-          active && styles.toggleTextActive,
+          styles.toggleSide,
+          active && styles.toggleSideActive,
         ]}
       >
-        ACTIVE
-      </Text>
-    </View>
+        <Text
+          style={[
+            styles.toggleText,
+            active && styles.toggleTextActive,
+          ]}
+        >
+          ACTIVE
+        </Text>
+      </View>
 
-    <View
-      style={[
-        styles.toggleSide,
-        !active && styles.toggleSideActive,
-      ]}
-    >
-      <Text
+      <View
         style={[
-          styles.toggleText,
-          !active && styles.toggleTextActive,
+          styles.toggleSide,
+          !active && styles.toggleSideActive,
         ]}
       >
-        INACTIVE
-      </Text>
-    </View>
+        <Text
+          style={[
+            styles.toggleText,
+            !active && styles.toggleTextActive,
+          ]}
+        >
+          INACTIVE
+        </Text>
+      </View>
 
-  </View>
-);
+    </View>
+  );
 
 
   return (
 
     <SafeAreaView
-  style={styles.container}
-  edges={['top']}
->
+      style={styles.container}
+      edges={['top']}
+    >
 
       <StatusBar
 
@@ -643,43 +697,43 @@ const Toggle = ({ active }: { active: boolean }) => (
         </View>
 
 
-      <View
-  style={[
-    styles.offlineBadge,
-    heartbeatStatus === 'ONLINE'
-      ? styles.onlineBadge
-      : styles.offlineBadge,
-  ]}
->
+        <View
+          style={[
+            styles.offlineBadge,
+            heartbeatStatus === 'ONLINE'
+              ? styles.onlineBadge
+              : styles.offlineBadge,
+          ]}
+        >
 
-  <View
-    style={[
-      styles.heartbeatDot,
-      {
-        backgroundColor:
-          heartbeatStatus === 'ONLINE'
-            ? '#16A34A'
-            : '#DC2626',
-      },
-    ]}
-  />
+          <View
+            style={[
+              styles.heartbeatDot,
+              {
+                backgroundColor:
+                  heartbeatStatus === 'ONLINE'
+                    ? '#16A34A'
+                    : '#DC2626',
+              },
+            ]}
+          />
 
-  <Text
-    style={[
-      styles.offlineText,
-      {
-        color:
-          heartbeatStatus === 'ONLINE'
-            ? '#16A34A'
-            : '#DC2626',
-      },
-    ]}
-  >
-    {heartbeatStatus === 'ONLINE' ? 'Online' : 'Offline'}
+          <Text
+            style={[
+              styles.offlineText,
+              {
+                color:
+                  heartbeatStatus === 'ONLINE'
+                    ? '#16A34A'
+                    : '#DC2626',
+              },
+            ]}
+          >
+            {heartbeatStatus === 'ONLINE' ? 'Online' : 'Offline'}
 
-  </Text>
+          </Text>
 
-</View>
+        </View>
 
       </View>
 
@@ -747,7 +801,7 @@ const Toggle = ({ active }: { active: boolean }) => (
           </TouchableOpacity>
 
 
-          {/* <TouchableOpacity
+          <TouchableOpacity
 
             style={styles.stopBtn}
 
@@ -766,7 +820,7 @@ const Toggle = ({ active }: { active: boolean }) => (
 
             </Text>
 
-          </TouchableOpacity> */}
+          </TouchableOpacity>
 
         </View>
 
@@ -792,9 +846,9 @@ const Toggle = ({ active }: { active: boolean }) => (
 
               <View style={{ marginLeft: 12 }}>
 
-              <Text style={styles.sectionTitle}>
-  {solenoidValveTitle}
-</Text>
+                <Text style={styles.sectionTitle}>
+                  {solenoidValveTitle}
+                </Text>
 
 
                 <Text style={styles.sectionSub}>
@@ -824,7 +878,7 @@ const Toggle = ({ active }: { active: boolean }) => (
 
               }
 
-             
+
 
             />
 
@@ -928,9 +982,9 @@ const Toggle = ({ active }: { active: boolean }) => (
               />
 
               <View style={{ marginLeft: 12 }}>
-             <Text style={styles.sectionTitle}>
-  {flowSensorTitle}
-</Text>
+                <Text style={styles.sectionTitle}>
+                  {flowSensorTitle}
+                </Text>
 
                 <Text style={styles.sectionSub}>
                   {flowSensors.length} Sensor
@@ -947,7 +1001,7 @@ const Toggle = ({ active }: { active: boolean }) => (
                     'ACTIVE'
                 )
               }
-            
+
             />
           </View>
 
@@ -1019,9 +1073,9 @@ const Toggle = ({ active }: { active: boolean }) => (
 
               <View style={{ marginLeft: 12 }}>
 
-              <Text style={styles.sectionTitle}>
-  {inletPumpTitle}
-</Text>
+                <Text style={styles.sectionTitle}>
+                  {inletPumpTitle}
+                </Text>
 
 
                 <Text style={styles.sectionSub}>
@@ -1045,7 +1099,7 @@ const Toggle = ({ active }: { active: boolean }) => (
 
               }
 
-            
+
 
             />
 
@@ -1134,9 +1188,9 @@ const Toggle = ({ active }: { active: boolean }) => (
 
               <View style={{ marginLeft: 12 }}>
 
-              <Text style={styles.sectionTitle}>
-  {levelSensorTitle}
-</Text>
+                <Text style={styles.sectionTitle}>
+                  {levelSensorTitle}
+                </Text>
 
 
                 <Text style={styles.sectionSub}>
@@ -1259,140 +1313,140 @@ const Toggle = ({ active }: { active: boolean }) => (
         </View>
 
 
-       
-{/* ========== AUTOMATIC PROCESS ========== */}
 
-<View style={styles.card}>
+        {/* ========== AUTOMATIC PROCESS ========== */}
 
-  <Text style={styles.cardTitle}>
-    Automatic Process
-  </Text>
+        <View style={styles.card}>
 
-  {automaticProcesses.length > 0 ? (
+          <Text style={styles.cardTitle}>
+            Automatic Process
+          </Text>
 
-    automaticProcesses.map((item: any, index: number) => {
+          {automaticProcesses.length > 0 ? (
 
-      const eventName = String(item.event || '')
-        .replace(/_/g, ' ');
+            automaticProcesses.map((item: any, index: number) => {
 
-      const result = String(item.result || '').toUpperCase();
+              const eventName = String(item.event || '')
+                .replace(/_/g, ' ');
 
-      const isOn = result === 'ON';
-      const isOff = result === 'OFF';
-      const isCompleted = item.event === 'CYCLE_COMPLETED';
+              const result = String(item.result || '').toUpperCase();
 
-      const getEventIcon = () => {
-        switch (item.event) {
-          case 'VALVE_OPENED':
-          case 'VALVE_CLOSED':
-          case 'VALVE_CLOSING_DELAY':
-            return 'pipe-valve';
+              const isOn = result === 'ON';
+              const isOff = result === 'OFF';
+              const isCompleted = item.event === 'CYCLE_COMPLETED';
 
-          case 'PUMP_STARTED':
-          case 'PUMP_STOPPED':
-            return 'pump';
+              const getEventIcon = () => {
+                switch (item.event) {
+                  case 'VALVE_OPENED':
+                  case 'VALVE_CLOSED':
+                  case 'VALVE_CLOSING_DELAY':
+                    return 'pipe-valve';
 
-          case 'SENSORS_ACTIVATED':
-          case 'SENSORS_OFF':
-            return 'access-point';
+                  case 'PUMP_STARTED':
+                  case 'PUMP_STOPPED':
+                    return 'pump';
 
-          case 'CYCLE_COMPLETED':
-            return 'check-circle';
+                  case 'SENSORS_ACTIVATED':
+                  case 'SENSORS_OFF':
+                    return 'access-point';
 
-          case 'COMMAND_RECEIVED':
-            return 'message-text';
+                  case 'CYCLE_COMPLETED':
+                    return 'check-circle';
 
-          default:
-            return 'cog-outline';
-        }
-      };
+                  case 'COMMAND_RECEIVED':
+                    return 'message-text';
 
-      const eventColor = isCompleted
-        ? '#16A34A'
-        : isOn
-        ? '#16A34A'
-        : isOff
-        ? '#DC2626'
-        : '#1e88e5';
+                  default:
+                    return 'cog-outline';
+                }
+              };
 
-      return (
-        <View
-          key={`${item.event}-${item.timestamp}-${index}`}
-          style={styles.processRow}
-        >
+              const eventColor = isCompleted
+                ? '#16A34A'
+                : isOn
+                  ? '#16A34A'
+                  : isOff
+                    ? '#DC2626'
+                    : '#1e88e5';
 
-          {/* Event Number */}
-          <View style={styles.processNumber}>
-            <Text style={styles.processNumberText}>
-              {String(index + 1).padStart(2, '0')}
-            </Text>
-          </View>
+              return (
+                <View
+                  key={`${item.event}-${item.timestamp}-${index}`}
+                  style={styles.processRow}
+                >
 
-          {/* Event Icon */}
-          <View style={styles.processIcon}>
-            <MaterialCommunityIcons
-              name={getEventIcon() as any}
-              size={20}
-              color={eventColor}
-            />
-          </View>
+                  {/* Event Number */}
+                  <View style={styles.processNumber}>
+                    <Text style={styles.processNumberText}>
+                      {String(index + 1).padStart(2, '0')}
+                    </Text>
+                  </View>
 
-          {/* Event and Equipment Details */}
-          <View style={styles.processInfo}>
+                  {/* Event Icon */}
+                  <View style={styles.processIcon}>
+                    <MaterialCommunityIcons
+                      name={getEventIcon() as any}
+                      size={20}
+                      color={eventColor}
+                    />
+                  </View>
 
-            <Text style={styles.processTitle}>
-              {eventName}
-            </Text>
+                  {/* Event and Equipment Details */}
+                  <View style={styles.processInfo}>
 
-            <Text style={styles.processType}>
-              {item.equipment?.name || 'System Event'}
-            </Text>
+                    <Text style={styles.processTitle}>
+                      {eventName}
+                    </Text>
 
-            {item.equipment?.code ? (
-              <Text style={styles.processType}>
-                {item.equipment.code}
-              </Text>
-            ) : null}
+                    <Text style={styles.processType}>
+                      {item.equipment?.name || 'System Event'}
+                    </Text>
 
-          </View>
+                    {item.equipment?.code ? (
+                      <Text style={styles.processType}>
+                        {item.equipment.code}
+                      </Text>
+                    ) : null}
 
-          {/* Result and Timestamp */}
-          <View style={styles.processStatusContainer}>
+                  </View>
 
-            <Text
-              style={[
-                styles.processState,
-                { color: eventColor },
-              ]}
-            >
-              {result || (isCompleted ? 'COMPLETED' : '--')}
-            </Text>
+                  {/* Result and Timestamp */}
+                  <View style={styles.processStatusContainer}>
 
-            {/* <Text style={styles.processTimeLabel}>
+                    <Text
+                      style={[
+                        styles.processState,
+                        { color: eventColor },
+                      ]}
+                    >
+                      {result || (isCompleted ? 'COMPLETED' : '--')}
+                    </Text>
+
+                    {/* <Text style={styles.processTimeLabel}>
               Timestamp
             </Text> */}
 
-            <Text style={styles.processTime}>
-              {formatTime(item.timestamp)}
+                    <Text style={styles.processTime}>
+                      {formatTime(item.timestamp)}
+                    </Text>
+
+                  </View>
+
+                </View>
+              );
+            })
+
+          ) : (
+
+            <Text style={styles.itemLabel}>
+              No automatic process timeline available.
             </Text>
 
-          </View>
+          )}
 
         </View>
-      );
-    })
 
-  ) : (
-
-    <Text style={styles.itemLabel}>
-      No automatic process timeline available.
-    </Text>
-
-  )}
-
-</View>
-
-{/* ========== END AUTOMATIC PROCESS ========== */}
+        {/* ========== END AUTOMATIC PROCESS ========== */}
 
 
         {/* ========== TANK FILLING ========== */}
@@ -1606,88 +1660,88 @@ const Toggle = ({ active }: { active: boolean }) => (
 
         {/* ========== LIVE ALERTS ========== */}
 
-<View style={styles.liveAlertsCard}>
+        <View style={styles.liveAlertsCard}>
 
-  {/* Header */}
-  <View style={styles.liveAlertsHeader}>
+          {/* Header */}
+          <View style={styles.liveAlertsHeader}>
 
-    <View style={styles.liveAlertsTitleContainer}>
-      <Ionicons
-        name="notifications"
-        size={25}
-        color="#FF9800"
-      />
+            <View style={styles.liveAlertsTitleContainer}>
+              <Ionicons
+                name="notifications"
+                size={25}
+                color="#FF9800"
+              />
 
-      <View style={{ marginLeft: 12 }}>
-        <Text style={styles.liveAlertsTitle}>
-          Live Alerts
-        </Text>
+              <View style={{ marginLeft: 12 }}>
+                <Text style={styles.liveAlertsTitle}>
+                  Live Alerts
+                </Text>
 
-        <Text style={styles.liveAlertsSubtitle}>
-          Latest Notifications
-        </Text>
-      </View>
-    </View>
+                <Text style={styles.liveAlertsSubtitle}>
+                  Latest Notifications
+                </Text>
+              </View>
+            </View>
 
-    <View style={styles.liveBadge}>
-      <View style={styles.liveBadgeDot} />
+            <View style={styles.liveBadge}>
+              <View style={styles.liveBadgeDot} />
 
-      <Text style={styles.liveBadgeText}>
-        Live
-      </Text>
-    </View>
-
-  </View>
-
-  <View style={styles.liveAlertsDivider} />
-
-  {/* Latest 5 Alerts */}
-  {liveAlerts.length > 0 ? (
-
-    liveAlerts.map((alert: any) => (
-
-      <View
-        key={alert.id}
-        style={styles.liveAlertItem}
-      >
-
-        <View style={styles.liveAlertContent}>
-
-          {/* Alert Message */}
-          <Text style={styles.liveAlertMessage}>
-            {alert.message || '--'}
-          </Text>
-
-          {/* Alert Date and Time */}
-          <View style={styles.liveAlertDateContainer}>
-
-            <Ionicons
-              name="time-outline"
-              size={15}
-              color="#64748B"
-            />
-
-            <Text style={styles.liveAlertDate}>
-              {formatAlertDateTime(alert.triggered_at)}
-            </Text>
+              <Text style={styles.liveBadgeText}>
+                Live
+              </Text>
+            </View>
 
           </View>
 
+          <View style={styles.liveAlertsDivider} />
+
+          {/* Latest 5 Alerts */}
+          {liveAlerts.length > 0 ? (
+
+            liveAlerts.map((alert: any) => (
+
+              <View
+                key={alert.id}
+                style={styles.liveAlertItem}
+              >
+
+                <View style={styles.liveAlertContent}>
+
+                  {/* Alert Message */}
+                  <Text style={styles.liveAlertMessage}>
+                    {alert.message || '--'}
+                  </Text>
+
+                  {/* Alert Date and Time */}
+                  <View style={styles.liveAlertDateContainer}>
+
+                    <Ionicons
+                      name="time-outline"
+                      size={15}
+                      color="#64748B"
+                    />
+
+                    <Text style={styles.liveAlertDate}>
+                      {formatAlertDateTime(alert.triggered_at)}
+                    </Text>
+
+                  </View>
+
+                </View>
+
+              </View>
+
+            ))
+
+          ) : (
+
+            <Text style={styles.noLiveAlerts}>
+              No alerts available.
+            </Text>
+
+          )}
+
         </View>
-
-      </View>
-
-    ))
-
-  ) : (
-
-    <Text style={styles.noLiveAlerts}>
-      No alerts available.
-    </Text>
-
-  )}
-
-</View>
 
       </ScrollView>
 
@@ -1717,7 +1771,7 @@ const styles = StyleSheet.create({
 
 
   menuBtn: {
-   padding: 4,
+    padding: 4,
   },
 
 
@@ -2395,138 +2449,138 @@ const styles = StyleSheet.create({
   },
 
   onlineBadge: {
-  backgroundColor: '#DCFCE7',
-  borderColor: '#86EFAC',
-  borderWidth: 1,
-  flexDirection: 'row',
-  alignItems: 'center',
-},
-
-heartbeatDot: {
-  width: 8,
-  height: 8,
-  borderRadius: 4,
-  marginRight: 6,
-},
-
-// ========== LIVE ALERTS ==========
-
-liveAlertsCard: {
-  backgroundColor: '#FFFFFF',
-  borderRadius: 18,
-  paddingHorizontal: 16,
-  paddingTop: 16,
-  paddingBottom: 8,
-  marginTop: 15,
-  marginHorizontal: 0,
-
-  elevation: 3,
-  shadowColor: '#000',
-  shadowOffset: {
-    width: 0,
-    height: 2,
+    backgroundColor: '#DCFCE7',
+    borderColor: '#86EFAC',
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  shadowOpacity: 0.08,
-  shadowRadius: 5,
-},
 
-liveAlertsHeader: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  paddingBottom: 12,
-},
+  heartbeatDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 6,
+  },
 
-liveAlertsTitleContainer: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  flex: 1,
-},
+  // ========== LIVE ALERTS ==========
 
-liveAlertsTitle: {
-  fontSize: 16,
-  fontWeight: '700',
-  color: '#111827',
-},
+  liveAlertsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    marginTop: 15,
+    marginHorizontal: 0,
 
-liveAlertsSubtitle: {
-  fontSize: 14,
-  color: '#64748B',
-  marginTop: 2,
-},
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+  },
 
-liveBadge: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: '#DCFCE7',
-  paddingHorizontal: 10,
-  paddingVertical: 4,
-  borderRadius: 20,
-},
+  liveAlertsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+  },
 
-liveBadgeDot: {
-  width: 8,
-  height: 8,
-  borderRadius: 5,
-  backgroundColor: '#16A34A',
-  marginRight: 7,
-},
+  liveAlertsTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
 
-liveBadgeText: {
-  fontSize: 12,
-  fontWeight: '600',
-  color: '#15803D',
-},
+  liveAlertsTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+  },
 
-liveAlertsDivider: {
-  height: 1,
-  backgroundColor: '#E2E8F0',
-  marginBottom: 2,
-},
+  liveAlertsSubtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 2,
+  },
 
-liveAlertItem: {
-  flexDirection: 'row',
-  alignItems: 'flex-start',
-  paddingVertical: 11,
-  borderBottomWidth: 1,
-  borderBottomColor: '#E2E8F0',
-},
+  liveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
 
-liveAlertDot: {
-  width: 8,
-  height: 8,
-  borderRadius: 7,
-  marginTop: 5,
-  marginRight: 16,
-},
+  liveBadgeDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 5,
+    backgroundColor: '#16A34A',
+    marginRight: 7,
+  },
 
-liveAlertContent: {
-  flex: 1,
-},
+  liveBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#15803D',
+  },
 
-liveAlertMessage: {
-  fontSize: 14,
-  fontWeight: '500',
-  color: '#111827',
-  lineHeight: 20,
-},
+  liveAlertsDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginBottom: 2,
+  },
 
-liveAlertDateContainer: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  marginTop: 4,
-},
+  liveAlertItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
 
-liveAlertDate: {
-  fontSize: 12,
-  color: '#64748B',
-  marginLeft: 6,
-},
-noLiveAlerts: {
-  fontSize: 13,
-  color: '#94A3B8',
-  textAlign: 'center',
-  paddingVertical: 18,
-},
+  liveAlertDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 7,
+    marginTop: 5,
+    marginRight: 16,
+  },
+
+  liveAlertContent: {
+    flex: 1,
+  },
+
+  liveAlertMessage: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#111827',
+    lineHeight: 20,
+  },
+
+  liveAlertDateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+
+  liveAlertDate: {
+    fontSize: 12,
+    color: '#64748B',
+    marginLeft: 6,
+  },
+  noLiveAlerts: {
+    fontSize: 13,
+    color: '#94A3B8',
+    textAlign: 'center',
+    paddingVertical: 18,
+  },
 
 });
