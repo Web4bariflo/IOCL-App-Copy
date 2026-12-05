@@ -175,7 +175,9 @@ export default function WastewaterScreen() {
           setIsSystemRunning(true);
         } else if (
           stageStatus === 'COMPLETED' ||
-          stageStatus === 'STOPPED'
+          stageStatus === 'STOPPED'   ||
+          stageStatus === 'REJECTED'  ||
+          stageStatus === 'FAILED'
         ) {
           setIsSystemRunning(false);
         }

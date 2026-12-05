@@ -29,158 +29,134 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
 
   getSensors,
-
   getEquipmentManualLogs,
-
+  turnOnLevelSensor,
+  turnOffLevelSensor,
 } from '../../../../../api/inletApi';
 
 
 export default function ContactorSensorScreen() {
 
-  const [activeTab, setActiveTab] = useState<'SENSOR 1' | 'SENSOR 2'>(
-
-    'SENSOR 1'
-
-  );
-
-
-
-
-  // const [isPowerOn, setIsPowerOn] = useState(false);
-
-  // const [sensor1Status, setSensor1Status] = useState('INACTIVE');
-
-  // const [sensor2Status, setSensor2Status] = useState('INACTIVE');
-
-  // const [sensor1Status, setSensor1Status] = useState('INACTIVE');
-
-  // const [sensor2Status, setSensor2Status] = useState('INACTIVE')
-
-
   const [sensors, setSensors] = useState<any[]>([]);
-
   const [activeSensorCount, setActiveSensorCount] = useState(0);
-
-
   const [detectionLogs, setDetectionLogs] = useState<any[]>([]);
-
   const [logsLoading, setLogsLoading] = useState(false);
-
   const [logsError, setLogsError] = useState<string | null>(null);
+  const [startTime, setStartTime] = useState<string | null>(null);
+  const [endTime, setEndTime] = useState<string | null>(null);
+  const [duration, setDuration] = useState<number | null>(null);
 
 
-
-  const fetchDetectionLogs = async () => {
-
+  const handleSensorOn = async () => {
     try {
-
-      setLogsLoading(true);
-
-      setLogsError(null);
-
-
+      const levelSensorId = await AsyncStorage.getItem('levelSensorId');
       const stageId = await AsyncStorage.getItem('selectedStageId');
 
-
-      if (!stageId) {
-
-        console.log('Stage ID not found');
-
-        return;
-
-      }
-
-
-      // SENSOR 1 = equipment ID 3
-
-      // SENSOR 2 = equipment ID 4
-
-      const sensorIdsString = await AsyncStorage.getItem(
-        'contactorSensorIds'
-      );
-
-      if (!sensorIdsString) {
-        console.log('Contactor Sensor IDs not found');
-        setDetectionLogs([]);
+      if (!levelSensorId || !stageId) {
+        console.log('Level Sensor ID or Stage ID not found.');
         return;
       }
 
-      const sensorIds = JSON.parse(sensorIdsString);
-
-      const equipmentId =
-        activeTab === 'SENSOR 1'
-          ? sensorIds[0]
-          : sensorIds[1];
-
-      if (!equipmentId) {
-        console.log('Sensor Equipment ID not found');
-        setDetectionLogs([]);
-        return;
-      }
-
-      console.log('Selected Sensor:', activeTab);
-      console.log('Equipment ID:', equipmentId);
-
-
-      console.log('Fetching Detection Logs');
-
-      console.log('Equipment ID:', equipmentId);
-
-      console.log('Stage ID:', Number(stageId));
-
-
-      const response = await getEquipmentManualLogs(
-
-        equipmentId,
-
+      const response = await turnOnLevelSensor(
+        Number(levelSensorId),
         Number(stageId)
-
       );
 
+      console.log('Level Sensor ON Response:', response);
 
-      console.log('Detection Logs Response:', response);
+      if (response.success) {
+        setStartTime(response.data.started_at);
+        setEndTime(null);
+        setDuration(null);
 
-
-      if (response?.success && Array.isArray(response?.data)) {
-
-        const latestLogs = [...response.data]
-
-          .sort(
-
-            (a: any, b: any) =>
-
-              new Date(b.created_at).getTime() -
-
-              new Date(a.created_at).getTime()
-
-          )
-
-          .slice(0, 3);
-
-
-        setDetectionLogs(latestLogs);
-
-      } else {
-
-        setDetectionLogs([]);
-
+        await fetchDetectionLogs();
       }
 
     } catch (error: any) {
-
-      console.error('Failed to fetch detection logs:', error);
-
-
-      setDetectionLogs([]);
-
-      setLogsError('Unable to load detection logs');
-
-    } finally {
-
-      setLogsLoading(false);
-
+      console.log(
+        'Level Sensor ON Error:',
+        error.response?.data || error.message
+      );
     }
+  };
 
+
+  const handleSensorOff = async () => {
+    try {
+      const levelSensorId = await AsyncStorage.getItem('levelSensorId');
+      const stageId = await AsyncStorage.getItem('selectedStageId');
+
+      if (!levelSensorId || !stageId) {
+        console.log('Level Sensor ID or Stage ID not found.');
+        return;
+      }
+
+      const response = await turnOffLevelSensor(
+        Number(levelSensorId),
+        Number(stageId)
+      );
+
+      console.log('Level Sensor OFF Response:', response);
+
+      if (response.success) {
+        setStartTime(null);
+        setEndTime(response.data.ended_at);
+        setDuration(response.data.duration_seconds);
+
+        await fetchDetectionLogs();
+      }
+
+    } catch (error: any) {
+      console.log(
+        'Level Sensor OFF Error:',
+        error.response?.data || error.message
+      );
+    }
+  };
+
+  const fetchDetectionLogs = async () => {
+    try {
+      setLogsLoading(true);
+      setLogsError(null);
+
+      const stageId = await AsyncStorage.getItem('selectedStageId');
+      const levelSensorId = await AsyncStorage.getItem('levelSensorId');
+
+      if (!stageId || !levelSensorId) {
+        console.log('Level Sensor ID or Stage ID not found');
+        setDetectionLogs([]);
+        return;
+      }
+
+      console.log('Level Sensor ID:', levelSensorId);
+
+      const response = await getEquipmentManualLogs(
+        Number(levelSensorId),
+        Number(stageId)
+      );
+
+      console.log('Detection Logs Response:', response);
+
+      if (response?.success && Array.isArray(response?.data)) {
+        const allLogs = [...response.data]
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.created_at).getTime() -
+              new Date(a.created_at).getTime()
+          )
+          .slice(0, 5);
+
+        setDetectionLogs(allLogs);
+      } else {
+        setDetectionLogs([]);
+      }
+    } catch (error: any) {
+      console.error('Failed to fetch detection logs:', error);
+      setDetectionLogs([]);
+      setLogsError('Unable to load detection logs');
+    } finally {
+      setLogsLoading(false);
+    }
   };
 
 
@@ -206,96 +182,17 @@ export default function ContactorSensorScreen() {
 
   };
 
-
-  // useFocusEffect(
-
-  //   useCallback(() => {
-
-  //     const loadSensors = async () => {
-
-  //       try {
-
-  //         const stageId = await AsyncStorage.getItem('selectedStageId');
-
-
-  //         console.log('Selected Stage ID:', stageId);
-
-
-  //         if (!stageId) {
-
-  //           console.log('Stage ID not found');
-
-  //           return;
-
-  //         }
-
-
-  //         // Call GET Sensors API
-
-  //         const response = await getSensors(Number(stageId));
-
-
-  //         console.log('Sensors API Response:', response);
-
-
-  //         // Get sensors from API
-
-  //         const sensorData = response.data || [];
-
-
-  //         // Save sensors
-
-  //         setSensors(sensorData);
-
-
-  //         // Count ACTIVE sensors
-
-  //         const activeCount = sensorData.filter(
-
-  //           (sensor: any) => sensor.status === 'ACTIVE'
-
-  //         ).length;
-
-
-  //         setActiveSensorCount(activeCount);
-
-
-  //         console.log('Total Sensors:', sensorData.length);
-
-  //         console.log('Active Sensors:', activeCount);
-
-
-  //       } catch (error) {
-
-  //         console.error('Error fetching sensors:', error);
-
-  //       }
-
-  //     };
-
-
-  //     loadSensors();
-
-  //     fetchDetectionLogs();
-
-  //   }, [activeTab])
-
-  // );
-
   useFocusEffect(
     useCallback(() => {
       const loadSensors = async () => {
         try {
           const stageId = await AsyncStorage.getItem('selectedStageId');
 
-          console.log('Selected Stage ID:', stageId);
-
           if (!stageId) {
             console.log('Stage ID not found');
             return;
           }
 
-          // Call GET Sensors API
           const response = await getSensors(Number(stageId));
 
           console.log(
@@ -303,22 +200,17 @@ export default function ContactorSensorScreen() {
             JSON.stringify(response, null, 2)
           );
 
-          // API returns sensors in response.sensors
           const sensorData = response?.sensors || [];
 
-          // Save sensors
           setSensors(sensorData);
 
-          // Count sensors whose current_state is ON
           const onlineSensorCount = sensorData.filter(
             (sensor: any) => sensor.current_state === 'ON'
           ).length;
 
           setActiveSensorCount(onlineSensorCount);
 
-          console.log('Total Sensors:', sensorData.length);
           console.log('Online Sensors:', onlineSensorCount);
-
         } catch (error) {
           console.error('Error fetching sensors:', error);
         }
@@ -326,25 +218,10 @@ export default function ContactorSensorScreen() {
 
       loadSensors();
       fetchDetectionLogs();
-    }, [activeTab])
+    }, [])
   );
 
-  // const activeSensorCount = [
 
-  // sensor1Status,
-
-  // sensor2Status,
-
-  // ].filter(status => status === 'ACTIVE').length;
-
-
-  // const selectedSensorStatus =
-
-  // activeTab === 'SENSOR 1'
-
-  // ? sensor1Status
-
-  // : sensor2Status;
 
 
 
@@ -431,135 +308,17 @@ export default function ContactorSensorScreen() {
             <View style={styles.statusTextContainer}>
 
               <Text style={styles.statusTitle}>
-
                 Sensor Status
-
               </Text>
 
-
-              {/* <View style={styles.statusRow}>
-
-<View
-
-style={[
-
-styles.statusDotGreen,
-
-{
-
-backgroundColor: isPowerOn
-
-? '#10B981'
-
-: '#9CA3AF',
-
-},
-
-]}
-
-/>
-
-
-<Text
-
-style={[
-
-styles.statusTextGreen,
-
-{
-
-color: isPowerOn
-
-? '#10B981'
-
-: '#6B7280',
-
-},
-
-]}
-
->
-
-{isPowerOn ? 'Connected' : 'Offline'}
-
-</Text>
-
-</View>
-
-
-<Text style={styles.statusSubtitle}>
-
-{isPowerOn
-
-? '2 sensors online'
-
-: '2 sensors offline'}
-
-</Text> */}
-
-
-              {/* <View style={styles.statusRow}>
-
-                <View
-
-                  style={[
-
-                    styles.statusDotGreen,
-
-                    {
-
-                      backgroundColor:
-
-                        activeSensorCount > 0
-
-                          ? '#10B981'
-
-                          : '#9CA3AF',
-
-                    },
-
-                  ]}
-
-                />
-
-
-                <Text
-
-                  style={[
-
-                    styles.statusTextGreen,
-
-                    {
-
-                      color:
-
-                        activeSensorCount > 0
-
-                          ? '#10B981'
-
-                          : '#6B7280',
-
-                    },
-
-                  ]}
-
-                >
-
-                  {activeSensorCount > 0 ? 'Connected' : 'Offline'}
-
-                </Text>
-
-              </View> */}
-
+              {/* Sensor Connection Status */}
               <View style={styles.statusRow}>
                 <View
                   style={[
                     styles.statusDotGreen,
                     {
                       backgroundColor:
-                        activeSensorCount === 2
-                          ? '#10B981'
-                          : '#9CA3AF',
+                        activeSensorCount > 0 ? '#10B981' : '#9CA3AF',
                     },
                   ]}
                 />
@@ -569,37 +328,18 @@ color: isPowerOn
                     styles.statusTextGreen,
                     {
                       color:
-                        activeSensorCount === 2
-                          ? '#10B981'
-                          : '#6B7280',
+                        activeSensorCount > 0 ? '#10B981' : '#6B7280',
                     },
                   ]}
                 >
-                  {activeSensorCount === 2
-                    ? 'Connected'
-                    : 'Offline'}
+                  {activeSensorCount > 0 ? 'Connected' : 'Offline'}
                 </Text>
               </View>
 
-
-              {/* <Text style={styles.statusSubtitle}>
-
-                {activeSensorCount === 2
-
-                  ? '2 sensors online'
-
-                  : activeSensorCount === 1
-
-                    ? '1 sensor online'
-
-                    : '2 sensors offline'}
-
-              </Text> */}
-
               <Text style={styles.statusSubtitle}>
-                {activeSensorCount === 2
-                  ? '2 sensors online'
-                  : '2 sensors offline'}
+                {activeSensorCount > 0
+                  ? '1 sensor online'
+                  : '1 sensor offline'}
               </Text>
 
             </View>
@@ -708,9 +448,7 @@ color: isPowerOn
                 styles.statusBadge,
                 {
                   backgroundColor:
-                    activeSensorCount === 2
-                      ? '#0D9488'
-                      : '#F3F4F6',
+                    activeSensorCount > 0 ? '#0D9488' : '#F3F4F6',
                 },
               ]}
             >
@@ -719,420 +457,269 @@ color: isPowerOn
                   styles.statusBadgeText,
                   {
                     color:
-                      activeSensorCount === 2
-                        ? '#FFFFFF'
-                        : '#6B7280',
+                      activeSensorCount > 0 ? '#FFFFFF' : '#6B7280',
                   },
                 ]}
               >
-                {activeSensorCount === 2
-                  ? 'ACTIVE'
-                  : 'OFF'}
+                {activeSensorCount > 0 ? 'ACTIVE' : 'OFF'}
               </Text>
             </View>
 
 
           </View>
 
-        </View>
-
-
-        {/* ================= SENSOR TABS ================= */}
-
-        <View style={styles.tabsContainer}>
-
-
-          <TouchableOpacity
-
-            style={[
-
-              styles.tabButton,
-
-              activeTab === 'SENSOR 1' &&
-
-              styles.tabButtonActive,
-
-            ]}
-
-            onPress={() => setActiveTab('SENSOR 1')}
-
-          >
-
-            <Text
-
-              style={[
-
-                styles.tabButtonText,
-
-                activeTab === 'SENSOR 1' &&
-
-                styles.tabButtonTextActive,
-
-              ]}
-
-            >
-
-              SENSOR 1
-
-            </Text>
-
-          </TouchableOpacity>
-
-
-          <TouchableOpacity
-
-            style={[
-
-              styles.tabButton,
-
-              activeTab === 'SENSOR 2' &&
-
-              styles.tabButtonActive,
-
-            ]}
-
-            onPress={() => setActiveTab('SENSOR 2')}
-
-          >
-
-            <Text
-
-              style={[
-
-                styles.tabButtonText,
-
-                activeTab === 'SENSOR 2' &&
-
-                styles.tabButtonTextActive,
-
-              ]}
-
-            >
-
-              SENSOR 2
-
-            </Text>
-
-          </TouchableOpacity>
 
 
         </View>
 
+        {/* ================= SENSOR CONTROL CARD ================= */}
 
-        {/* ================= POWER CONTROL ================= */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>
+            Sensor Control
+          </Text>
 
-        {/* <View style={styles.card}>
+          <Text style={styles.cardSubtitle}>
+            Manually control the contactless sensor
+          </Text>
 
+          <View style={styles.sensorControlContainer}>
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleSensorOn}
+            >
+              <MaterialCommunityIcons
+                name="play"
+                size={20}
+                color="#FFFFFF"
+              />
+              <Text style={styles.sensorButtonText}>
+                SENSOR ON
+              </Text>
+            </TouchableOpacity>
 
-<Text style={styles.cardTitle}>
+            <TouchableOpacity
+              style={styles.stopButton}
+              onPress={handleSensorOff}
+            >
+              <MaterialCommunityIcons
+                name="stop"
+                size={20}
+                color="#FFFFFF"
+              />
 
-Sensor Power Control
+              <Text style={styles.sensorButtonText}>
+                SENSOR OFF
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
-</Text>
+        {/* Start Time */}
+        {startTime && (
+          <View style={styles.scheduleRow}>
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={22}
+                color="#1A5B9C"
+              />
 
+              <Text style={styles.scheduleLabel}>
+                Start Time
+              </Text>
+            </View>
 
-<Text style={styles.cardSubtitle}>
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {new Date(startTime).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            </View>
+          </View>
+        )}
 
-Turn the selected sensor ON or OFF
+        {/* End Time */}
+        {endTime && (
+          <View style={styles.scheduleRow}>
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="clock-check-outline"
+                size={22}
+                color="#DC2626"
+              />
 
-</Text>
+              <Text style={styles.scheduleLabel}>
+                End Time
+              </Text>
+            </View>
 
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {new Date(endTime).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            </View>
+          </View>
+        )}
 
-<TouchableOpacity
+        {/* Duration */}
+        {duration !== null && (
+          <View style={styles.scheduleRow}>
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="timer-outline"
+                size={22}
+                color="#0D9488"
+              />
 
-style={[
+              <Text style={styles.scheduleLabel}>
+                Duration
+              </Text>
+            </View>
 
-styles.powerButton,
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {Math.floor(duration / 60)} min {duration % 60} sec
+              </Text>
+            </View>
+          </View>
+        )}
 
-isPowerOn && styles.powerButtonOn,
-
-]}
-
-onPress={() => setIsPowerOn(!isPowerOn)}
-
-activeOpacity={0.8}
-
->
-
-<MaterialCommunityIcons
-
-name="power"
-
-size={26}
-
-color="#FFFFFF"
-
-/>
-
-
-<Text style={styles.powerButtonText}>
-
-{isPowerOn ? 'POWER ON' : 'POWER OFF'}
-
-</Text>
-
-</TouchableOpacity>
-
-
-</View> */}
-
-
-        {/* ================= DETECTION LOG ================= */}
 
         {/* ================= DETECTION LOG ================= */}
 
         <View style={styles.card}>
 
-
-          <View style={styles.logHeader}>
-
-            <Text style={styles.cardTitle}>
-
-              Detection Log
-
-            </Text>
-
-
-            <TouchableOpacity style={styles.viewAllRow}>
-
-              <Text style={styles.viewAllText}>
-
-                View All
-
-              </Text>
-
-
-              <MaterialCommunityIcons
-
-                name="chevron-right"
-
-                size={20}
-
-                color="#0D9488"
-
-              />
-
-            </TouchableOpacity>
-
-          </View>
-
+          <Text style={styles.cardTitle}>
+            Detection Log
+          </Text>
 
           {/* Loading */}
-
           {logsLoading && (
-
             <View style={styles.emptyLogContainer}>
-
               <Text style={styles.emptyLogText}>
-
                 Loading detection logs...
-
               </Text>
-
             </View>
-
           )}
-
 
           {/* Error */}
-
           {!logsLoading && logsError && (
-
             <View style={styles.emptyLogContainer}>
-
               <Text style={styles.errorLogText}>
-
                 {logsError}
-
               </Text>
-
             </View>
-
           )}
 
-
           {/* No Logs */}
-
           {!logsLoading &&
-
             !logsError &&
-
             detectionLogs.length === 0 && (
-
               <View style={styles.emptyLogContainer}>
-
                 <MaterialCommunityIcons
-
                   name="history"
-
                   size={28}
-
                   color="#9CA3AF"
-
                 />
 
-
                 <Text style={styles.emptyLogText}>
-
                   No detection logs found
-
                 </Text>
-
               </View>
-
             )}
 
-
-          {/* API Logs */}
-
+          {/* Detection Log Table */}
           {!logsLoading &&
-
             !logsError &&
+            detectionLogs.length > 0 && (
 
-            detectionLogs.map((log, index) => {
+              <ScrollView horizontal showsHorizontalScrollIndicator={true}>
 
+                <View>
 
-              const isStarted = log.action === 'ON';
+                  {/* Table Header */}
+                  <View style={styles.tableHeader}>
 
+                    <Text style={styles.tableHeaderText}>
+                      Start Time
+                    </Text>
 
-              // ON -> started_at
+                    <Text style={styles.tableHeaderText}>
+                      End Time
+                    </Text>
 
-              // OFF -> ended_at
+                    <Text style={styles.tableHeaderText}>
+                      Duration
+                    </Text>
 
-              const logTime = isStarted
-
-                ? log.started_at
-
-                : log.ended_at;
-
-
-              return (
-
-                <React.Fragment key={log.id}>
-
-
-                  <View style={styles.logRow}>
-
-
-                    <View style={{ flex: 1 }}>
-
-
-                      <Text style={styles.logTime}>
-
-                        {formatDateTime(logTime)}
-
-                      </Text>
-
-
-                      <Text style={styles.logStage}>
-
-                        {log.stage?.name ?? '--'}
-
-                      </Text>
-
-
-                    </View>
-
-
-                    <View style={styles.logStatusContainer}>
-
-
-                      <Text
-
-                        style={[
-
-                          styles.logStatusText,
-
-                          {
-
-                            color: isStarted
-
-                              ? '#10B981'
-
-                              : '#6B7280',
-
-                          },
-
-                        ]}
-
-                      >
-
-                        {isStarted
-
-                          ? 'Monitoring Started'
-
-                          : 'Monitoring Stopped'}
-
-                      </Text>
-
-
-                      <View
-
-                        style={[
-
-                          styles.logStatusDot,
-
-                          {
-
-                            backgroundColor: isStarted
-
-                              ? '#10B981'
-
-                              : '#6B7280',
-
-                          },
-
-                        ]}
-
-                      />
-
-
-                    </View>
-
+                    <Text style={styles.tableHeaderText}>
+                      Action
+                    </Text>
 
                   </View>
 
+                  {/* Table Rows */}
+                  {detectionLogs.map((log: any) => {
 
-                  {/* Duration only for OFF */}
+                    const startTime = log.started_at;
+                    const endTime = log.ended_at;
 
-                  {!isStarted &&
+                    const duration =
+                      log.duration_seconds !== null &&
+                        log.duration_seconds !== undefined
+                        ? `${Math.floor(log.duration_seconds / 60)} min ${log.duration_seconds % 60
+                        } sec`
+                        : '--';
 
-                    log.duration_seconds !== null &&
+                    return (
 
-                    log.duration_seconds !== undefined && (
+                      <View
+                        key={log.id}
+                        style={styles.tableRow}
+                      >
 
-                      <Text style={styles.logDuration}>
+                        <Text style={styles.tableCell}>
+                          {formatDateTime(startTime)}
+                        </Text>
 
-                        Duration:{' '}
+                        <Text style={styles.tableCell}>
+                          {formatDateTime(endTime)}
+                        </Text>
 
-                        {Math.floor(
+                        <Text style={styles.tableCell}>
+                          {duration}
+                        </Text>
 
-                          log.duration_seconds / 60
+                        <View style={styles.tableCellAction}>
+                          <TouchableOpacity
+                            style={styles.setButton}
+                            onPress={() => {
+                              console.log('Selected Log ID:', log.id);
+                            }}
+                          >
+                            <Text style={styles.setButtonText}>
+                              Set
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
 
-                        )}{' '}
+                      </View>
 
-                        min{' '}
+                    );
 
-                        {log.duration_seconds % 60} sec
+                  })}
 
-                      </Text>
+                </View>
 
-                    )}
+              </ScrollView>
 
-
-                  {index < detectionLogs.length - 1 && (
-
-                    <View style={styles.logDivider} />
-
-                  )}
-
-
-                </React.Fragment>
-
-              );
-
-            })}
-
+            )}
 
         </View>
 
@@ -1388,65 +975,6 @@ const styles = StyleSheet.create({
   },
 
 
-  /* ================= TABS ================= */
-
-
-  tabsContainer: {
-
-    flexDirection: 'row',
-
-    backgroundColor: '#FFFFFF',
-
-    borderRadius: 8,
-
-    borderWidth: 1,
-
-    borderColor: '#E5E7EB',
-
-    marginBottom: 16,
-
-    overflow: 'hidden',
-
-  },
-
-
-  tabButton: {
-
-    flex: 1,
-
-    paddingVertical: 12,
-
-    alignItems: 'center',
-
-    backgroundColor: '#FFFFFF',
-
-  },
-
-
-  tabButtonActive: {
-
-    backgroundColor: '#0D9488',
-
-  },
-
-
-  tabButtonText: {
-
-    fontSize: 14,
-
-    fontWeight: '600',
-
-    color: '#111827',
-
-  },
-
-
-  tabButtonTextActive: {
-
-    color: '#FFFFFF',
-
-  },
-
 
   /* ================= POWER CONTROL ================= */
 
@@ -1514,103 +1042,6 @@ const styles = StyleSheet.create({
 
   /* ================= LOG ================= */
 
-
-  logHeader: {
-
-    flexDirection: 'row',
-
-    justifyContent: 'space-between',
-
-    alignItems: 'center',
-
-    marginBottom: 16,
-
-  },
-
-
-  viewAllRow: {
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-  },
-
-
-  viewAllText: {
-
-    fontSize: 13,
-
-    color: '#0D9488',
-
-    fontWeight: '500',
-
-  },
-
-
-  logRow: {
-
-    flexDirection: 'row',
-
-    justifyContent: 'space-between',
-
-    alignItems: 'center',
-
-    paddingVertical: 10,
-
-  },
-
-
-  logTime: {
-
-    fontSize: 14,
-
-    color: '#4B5563',
-
-  },
-
-
-  logStatusContainer: {
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-  },
-
-
-  logStatusText: {
-
-    fontSize: 14,
-
-    color: '#4B5563',
-
-    marginRight: 8,
-
-  },
-
-
-  logStatusDot: {
-
-    width: 8,
-
-    height: 8,
-
-    borderRadius: 4,
-
-  },
-
-
-  logDivider: {
-
-    height: 1,
-
-    backgroundColor: '#F3F4F6',
-
-    marginVertical: 4,
-
-  },
-
   emptyLogContainer: {
 
     alignItems: 'center',
@@ -1643,28 +1074,126 @@ const styles = StyleSheet.create({
 
   },
 
+  /* ================= DETECTION LOG TABLE ================= */
 
-  logStage: {
-
-    fontSize: 11,
-
-    color: '#9CA3AF',
-
-    marginTop: 3,
-
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 6,
+    paddingVertical: 12,
+    alignItems: 'center',
   },
 
+  tableHeaderText: {
+    width: 110,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+  },
 
-  logDuration: {
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    paddingVertical: 12,
+  },
 
-    fontSize: 11,
+  tableCell: {
+    width: 110,
+    fontSize: 12,
+    color: '#4B5563',
+    textAlign: 'center',
+  },
 
-    color: '#6B7280',
+  tableCellAction: {
+    width: 110,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-    marginTop: -4,
+  setButton: {
+    backgroundColor: '#0D9488',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 6,
+  },
 
-    marginBottom: 6,
+  setButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
 
+  sensorControlContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 20,
+  },
+
+  startButton: {
+    flex: 1,
+    height: 46,
+    backgroundColor: '#0D9488',
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+
+  stopButton: {
+    flex: 1,
+    height: 46,
+    backgroundColor: '#DC2626',
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+
+  sensorButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  scheduleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+
+  scheduleLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  scheduleLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#111827',
+    marginLeft: 12,
+  },
+
+  timeInputBox: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minWidth: 100,
+    alignItems: 'center',
+  },
+
+  timeInputText: {
+    fontSize: 14,
+    color: '#4B5563',
+    fontWeight: '500',
   },
 
 });

@@ -13,7 +13,6 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
     getStageEquipments,
-    mergeStageDuration,
 } from '../../../../api/inletApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -32,128 +31,14 @@ export default function SettingsScreen() {
     const [equipmentTypes, setEquipmentTypes] = useState<any[]>([]);
 
     const [loading, setLoading] = useState(false);
-    const [merging, setMerging] = useState(false);
 
-    const handleMerge = async () => {
-        try {
-            setMerging(true);
 
-            const stageIdKey =
-                selectedModule === 'Waste Water'
-                    ? 'selectedStageId'
-                    : 'cleanWaterStageId';
 
-            const stageId = await AsyncStorage.getItem(stageIdKey);
-
-            console.log(`${selectedModule} Stage ID:`, stageId);
-
-            if (!stageId) {
-                console.log(`${selectedModule} Stage ID not found`);
-                return;
-            }
-
-            const response = await mergeStageDuration(Number(stageId));
-
-            console.log('Merge Duration Response:', JSON.stringify(response, null, 2));
-
-            if (response?.success) {
-                console.log('Stage equipment durations merged successfully');
-                console.log('Merged Equipment Count:', response.count);
-                console.log('Merged Equipment Data:', response.data);
-            }
-        } catch (error: any) {
-            console.error('Merge Duration Failed:', error?.response?.data || error?.message);
-        } finally {
-            setMerging(false);
-        }
-    };
 
     useEffect(() => {
         fetchStageEquipments();
     }, []);
 
-    // const fetchStageEquipments = async () => {
-    //     try {
-    //         setLoading(true);
-
-    //         const stageId = await AsyncStorage.getItem('selectedStageId');
-
-    //         console.log('Selected Stage ID:', stageId);
-
-    //         if (!stageId) {
-    //             console.log('No stage ID found in AsyncStorage');
-    //             return;
-    //         }
-
-    //         const response = await getStageEquipments(Number(stageId));
-
-    //         console.log('Stage Equipment Response:', response);
-
-    //         if (response.success) {
-    //             const stage = response.data.stage;
-    //             const equipmentTypes = response.data.equipment_types || [];
-
-    //             // Store Stage ID
-    //             await AsyncStorage.setItem('selectedStageId', String(stage.id));
-    //             console.log('Stored Stage ID:', stage.id);
-
-    //             // Find Inlet Pump
-    //             const inletPumpType = equipmentTypes.find(
-    //                 (item: any) => item.equipment_type?.name === 'Inlet Pump 1'
-    //             );
-
-    //             if (inletPumpType?.equipments?.length > 0) {
-    //                 const inletPumpId = inletPumpType.equipments[0].id;
-    //                 await AsyncStorage.setItem('inletPumpId', String(inletPumpId));
-    //                 console.log('Stored Inlet Pump ID:', inletPumpId);
-    //             }
-
-    //             // Find Contactor Sensors
-    //             const contactorType = equipmentTypes.find(
-    //                 (item: any) => item.equipment_type?.name === 'Contactor Sensors'
-    //             );
-
-    //             if (contactorType?.equipments?.length > 0) {
-    //                 const contactorIds = contactorType.equipments.map(
-    //                     (equipment: any) => equipment.id
-    //                 );
-    //                 await AsyncStorage.setItem('contactorSensorIds', JSON.stringify(contactorIds));
-    //                 console.log('Stored Contactor Sensor IDs:', contactorIds);
-    //             }
-
-    //             // Find Solenoid Valves
-    //             const solenoidType = equipmentTypes.find(
-    //                 (item: any) => item.equipment_type?.name === 'Solenoid Valves'
-    //             );
-
-    //             if (solenoidType?.equipments?.length > 0) {
-    //                 const solenoidValveId = solenoidType.equipments[0].id;
-    //                 await AsyncStorage.setItem('solenoidValveId', String(solenoidValveId));
-    //                 console.log('Stored Solenoid Valve ID:', solenoidValveId);
-    //             }
-
-    //             // Find Flow Sensor
-    //             const flowSensorType = equipmentTypes.find(
-    //                 (item: any) =>
-    //                     item.equipment_type?.name === 'Flow Sensor' ||
-    //                     item.equipment_type?.name === 'Flow Sensors'
-    //             );
-
-    //             if (flowSensorType?.equipments?.length > 0) {
-    //                 const flowSensorId = flowSensorType.equipments[0].id;
-    //                 await AsyncStorage.setItem('flowSensorId', String(flowSensorId));
-    //                 console.log('Stored Flow Sensor ID:', flowSensorId);
-    //             }
-
-    //             // Store equipment types for UI
-    //             setEquipmentTypes(equipmentTypes);
-    //         }
-    //     } catch (error) {
-    //         console.error('Failed to fetch stage equipments:', error);
-    //     } finally {
-    //         setLoading(false);
-    //     }
-    // };
 
     const fetchStageEquipments = async () => {
         try {
@@ -214,6 +99,21 @@ export default function SettingsScreen() {
                     );
                 }
 
+                // Store Level Sensor ID
+                const levelSensor = equipmentTypes.find(
+                    (item: any) => item.equipment_type?.name === 'Level Sensor'
+                );
+
+                if (levelSensor?.equipments?.length > 0) {
+                    await AsyncStorage.setItem(
+                        'levelSensorId',
+                        String(levelSensor.equipments[0].id)
+                    );
+
+                    console.log('Level Sensor ID stored:', levelSensor.equipments[0].id);
+                }
+
+
                 // Store equipment types for displaying names and counts
                 setEquipmentTypes(equipmentTypes);
             }
@@ -254,18 +154,7 @@ export default function SettingsScreen() {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
-                {/* Merge Button */}
-                <TouchableOpacity
-                    style={[styles.mergeButton, merging && styles.mergeButtonDisabled]}
-                    onPress={handleMerge}
-                    disabled={merging}
-                    activeOpacity={0.8}
-                >
-                    <MaterialCommunityIcons name="merge" size={22} color="#FFFFFF" />
-                    <Text style={styles.mergeButtonText}>
-                        {merging ? 'MERGING...' : 'MERGE'}
-                    </Text>
-                </TouchableOpacity>
+
 
                 {/* General */}
                 <Text style={styles.sectionTitle}>GENERAL</Text>
@@ -651,23 +540,5 @@ const styles = StyleSheet.create({
         borderRadius: 4,
         backgroundColor: '#10B981',
         marginLeft: 8,
-    },
-    mergeButton: {
-        backgroundColor: '#14B8A6',
-        borderRadius: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 13,
-        marginBottom: 8,
-    },
-    mergeButtonText: {
-        color: '#FFFFFF',
-        fontSize: 14,
-        fontWeight: '600',
-        marginLeft: 8,
-    },
-    mergeButtonDisabled: {
-        opacity: 0.6,
     },
 });

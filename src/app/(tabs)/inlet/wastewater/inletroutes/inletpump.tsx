@@ -32,99 +32,51 @@ export default function InletPumpScreen() {
   const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>(null);
 
 
+
   const fetchActivityLogs = async () => {
-
     try {
-
       setLogsLoading(true);
-
       setLogsError(null);
 
-
       const stageId = await AsyncStorage.getItem('selectedStageId');
-
-
-      if (!stageId) {
-
-        console.log('Stage ID not found');
-
-        setActivityLogs([]);
-
-        return;
-
-      }
-
-
-      // Inlet Pump 1 equipment ID
-
       const equipmentId = await AsyncStorage.getItem('inletPumpId');
-      if (!equipmentId) {
-        console.log('Inlet Pump ID not found');
+
+      if (!stageId || !equipmentId) {
+        console.log('Stage ID or Inlet Pump ID not found');
         setActivityLogs([]);
         return;
       }
-
-      // const equipmentId = activeTab === 'VALVE 1' ? 1 : 2;
-
-
-      console.log('Fetching Pump Logs for Equipment ID:', equipmentId);
-
-      console.log('Stage ID:', Number(stageId));
-
 
       const response = await getEquipmentManualLogs(
-
         Number(equipmentId),
-
         Number(stageId)
-
       );
-
 
       console.log('Pump Manual Logs:', response);
 
-
       if (response?.success && Array.isArray(response?.data)) {
-
-        const latestLogs = response.data
-
+        const latestLogs = [...response.data]
           .sort(
-
             (a: any, b: any) =>
-
               new Date(b.created_at).getTime() -
-
               new Date(a.created_at).getTime()
-
           )
-
-          .slice(0, 3);
-
+          .slice(0, 5);
 
         setActivityLogs(latestLogs);
-
       } else {
-
         setActivityLogs([]);
-
       }
 
     } catch (error: any) {
-
       console.error('Failed to fetch pump activity logs:', error);
-
-
       setActivityLogs([]);
-
       setLogsError('Unable to load activity logs');
-
     } finally {
-
       setLogsLoading(false);
-
     }
-
   };
+
 
 
   useEffect(() => {
@@ -157,7 +109,7 @@ export default function InletPumpScreen() {
   };
 
 
-  
+
   const handleStartPump = async () => {
     try {
       const stageId = await AsyncStorage.getItem('selectedStageId');
@@ -207,7 +159,7 @@ export default function InletPumpScreen() {
       );
     }
   };
-  
+
   const handleStopPump = async () => {
     try {
       const stageId = await AsyncStorage.getItem('selectedStageId');
@@ -602,255 +554,115 @@ export default function InletPumpScreen() {
 
 
         {/* Operation Log Card */}
-
-        {/* Operation Log Card */}
-
+        {/* Execution Log Card */}
         <View style={styles.card}>
 
-
-          {/* Log Header */}
-
           <View style={styles.logHeader}>
-
             <Text style={styles.cardTitle}>
-
-              Operation Log
-
+              Execution Log
             </Text>
 
-
-            <TouchableOpacity style={styles.viewAllRow}>
-
-              <Text style={styles.viewAllText}>
-
-                View All
-
-              </Text>
-
-
+            <TouchableOpacity
+              style={styles.viewAllRow}
+              onPress={fetchActivityLogs}
+            >
               <MaterialCommunityIcons
-
-                name="chevron-right"
-
-                size={20}
-
+                name="refresh"
+                size={18}
                 color="#0D9488"
-
               />
 
+              <Text style={styles.viewAllText}>Refresh</Text>
             </TouchableOpacity>
-
           </View>
 
-
           {/* Loading */}
-
           {logsLoading && (
-
-            <View style={styles.emptyLogContainer}>
-
-              <Text style={styles.emptyLogText}>
-
-                Loading operation logs...
-
-              </Text>
-
-            </View>
-
+            <Text style={styles.emptyLogText}>
+              Loading execution logs...
+            </Text>
           )}
-
 
           {/* Error */}
-
           {!logsLoading && logsError && (
+            <Text style={styles.errorLogText}>
+              {logsError}
+            </Text>
+          )}
 
-            <View style={styles.emptyLogContainer}>
-
-              <Text style={styles.errorLogText}>
-
-                {logsError}
-
-              </Text>
-
-            </View>
-
+          {/* Empty */}
+          {!logsLoading && !logsError && activityLogs.length === 0 && (
+            <Text style={styles.emptyLogText}>
+              No execution logs found
+            </Text>
           )}
 
 
-          {/* No Logs */}
 
-          {!logsLoading &&
-
-            !logsError &&
-
-            activityLogs.length === 0 && (
-
-              <View style={styles.emptyLogContainer}>
-
-
-                <MaterialCommunityIcons
-
-                  name="history"
-
-                  size={28}
-
-                  color="#9CA3AF"
-
-                />
-
-
-                <Text style={styles.emptyLogText}>
-
-                  No operation logs found
-
-                </Text>
-
-
-              </View>
-
-            )}
-
-
-          {/* API Logs */}
-
-          {!logsLoading &&
-
-            !logsError &&
-
-            activityLogs.map((log, index) => (
-
-              <React.Fragment key={log.id}>
-
-
-                <View style={styles.logRow}>
-
-
-                  <View style={{ flex: 1 }}>
-
-
-                    {/* Date / Time */}
-
-                    <Text style={styles.logTime}>
-
-                      {formatDateTime(log.started_at)}
-
-                    </Text>
-
-
-                    {/* Stage */}
-
-                    <Text style={styles.logStage}>
-
-                      {log.stage?.name ?? '--'}
-
-                    </Text>
-
-
-                  </View>
-
-
-                  {/* Status */}
-
-                  <View style={styles.logStatusContainer}>
-
-
-                    <Text
-
-                      style={[
-
-                        styles.logStatusText,
-
-                        {
-
-                          color:
-
-                            log.action === 'ON'
-
-                              ? '#10B981'
-
-                              : '#6B7280',
-
-                        },
-
-                      ]}
-
-                    >
-
-                      {log.action === 'ON'
-
-                        ? 'Pump Started'
-
-                        : 'Pump Stopped'}
-
-                    </Text>
-
-
-                    <View
-
-                      style={[
-
-                        styles.logStatusDot,
-
-                        {
-
-                          backgroundColor:
-
-                            log.action === 'ON'
-
-                              ? '#10B981'
-
-                              : '#6B7280',
-
-                        },
-
-                      ]}
-
-                    />
-
-
-                  </View>
-
-
+          {/* Table */}
+          {!logsLoading && !logsError && activityLogs.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+              <View>
+
+                {/* Table Header */}
+                <View style={styles.tableHeader}>
+                  <Text style={styles.tableHeaderText}>Start Time</Text>
+                  <Text style={styles.tableHeaderText}>End Time</Text>
+                  <Text style={styles.tableHeaderText}>Duration</Text>
+                  <Text style={styles.tableHeaderText}>Action</Text>
                 </View>
 
+                {/* Table Rows */}
+                {activityLogs.map((log: any) => (
+                  <View key={log.id} style={styles.tableRow}>
 
-                {/* Duration */}
-
-                {log.duration_seconds !== null &&
-
-                  log.duration_seconds !== undefined && (
-
-                    <Text style={styles.logDuration}>
-
-                      Running Time:{' '}
-
-                      {Math.floor(
-
-                        log.duration_seconds / 60
-
-                      )}{' '}
-
-                      min{' '}
-
-                      {log.duration_seconds % 60} sec
-
+                    {/* Start Time */}
+                    <Text style={styles.tableCell}>
+                      {log.started_at
+                        ? new Date(log.started_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                        : '--'}
                     </Text>
 
-                  )}
+                    {/* End Time */}
+                    <Text style={styles.tableCell}>
+                      {log.ended_at
+                        ? new Date(log.ended_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                        : '--'}
+                    </Text>
 
+                    {/* Duration */}
+                    <Text style={styles.tableCell}>
+                      {log.duration_seconds !== null &&
+                        log.duration_seconds !== undefined
+                        ? `${Math.floor(log.duration_seconds / 60)} min ${log.duration_seconds % 60} sec`
+                        : '--'}
+                    </Text>
 
-                {/* Divider */}
+                    {/* Action Button */}
+                    <View style={styles.tableActionCell}>
+                      <TouchableOpacity
+                        style={styles.setButton}
+                        onPress={() => {
+                          console.log('Selected execution log:', log);
+                          console.log('Selected execution log ID:', log.id);
+                        }}
+                      >
+                        <Text style={styles.setButtonText}>SET</Text>
+                      </TouchableOpacity>
+                    </View>
 
-                {index < activityLogs.length - 1 && (
+                  </View>
+                ))}
 
-                  <View style={styles.logDivider} />
-
-                )}
-
-
-              </React.Fragment>
-
-            ))}
+              </View>
+            </ScrollView>
+          )}
 
 
         </View>
@@ -1426,6 +1238,54 @@ const styles = StyleSheet.create({
 
     marginBottom: 6,
 
+  },
+
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 12,
+    borderRadius: 6,
+  },
+
+  tableHeaderText: {
+    width: 105,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+  },
+
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+
+  tableCell: {
+    width: 105,
+    fontSize: 12,
+    color: '#4B5563',
+    textAlign: 'center',
+  },
+
+  tableActionCell: {
+    width: 105,
+    alignItems: 'center',
+  },
+
+  setButton: {
+    backgroundColor: '#0D9488',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 5,
+  },
+
+  setButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 
 });

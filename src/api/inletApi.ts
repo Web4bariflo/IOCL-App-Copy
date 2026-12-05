@@ -922,3 +922,138 @@ export const getStageLiveAlerts = async (stageId: number) => {
     throw error;
   }
 };
+
+
+export const turnOnFlowSensor = async (
+    flowSensorId: number,
+    stageId: number
+) => {
+    try {
+        const token = await AsyncStorage.getItem('accessToken');
+
+        const response = await axios.post(
+            `${BASE_URL}/equipment/flow-sensor/${flowSensorId}/on/`,
+            {
+                stage_id: stageId,
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
+
+        console.log('Flow Sensor ON API Response:', response.data);
+
+        return response.data;
+
+    } catch (error: any) {
+        console.log('Flow Sensor ON API Status:', error.response?.status);
+        console.log('Flow Sensor ON API Error:', error.response?.data);
+        console.log('Flow Sensor ON API Message:', error.message);
+
+        throw error;
+    }
+};
+
+export const turnOffFlowSensor = async (
+    flowSensorId: number,
+    stageId: number
+) => {
+    try {
+        const token = await AsyncStorage.getItem('accessToken');
+
+        const response = await axios.post(
+            `${BASE_URL}/equipment/flow-sensor/${flowSensorId}/off/`,
+            {
+                stage_id: stageId,
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
+
+        console.log('Flow Sensor OFF API Response:', response.data);
+
+        return response.data;
+
+    } catch (error: any) {
+        console.log('Flow Sensor OFF API Status:', error.response?.status);
+        console.log('Flow Sensor OFF API Error:', error.response?.data);
+        console.log('Flow Sensor OFF API Message:', error.message);
+
+        throw error;
+    }
+};
+
+
+export const turnOnLevelSensor = async (
+    levelSensorId: number,
+    stageId: number
+) => {
+    try {
+        const token = await AsyncStorage.getItem('accessToken');
+
+        const response = await axios.post(
+            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/on/`,
+            {
+                stage_id: stageId,
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
+
+        console.log('Level Sensor ON API Response:', response.data);
+
+        return response.data;
+
+    } catch (error: any) {
+        console.log('Level Sensor ON API Status:', error.response?.status);
+        console.log('Level Sensor ON API Error:', error.response?.data);
+        console.log('Level Sensor ON API Message:', error.message);
+
+        throw error;
+    }
+};
+
+
+export const turnOffLevelSensor = async (
+    levelSensorId: number,
+    stageId: number
+) => {
+    try {
+        const token = await AsyncStorage.getItem('accessToken');
+
+        const response = await axios.post(
+            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/off/`,
+            {
+                stage_id: stageId,
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
+
+        console.log('Level Sensor OFF API Response:', response.data);
+
+        return response.data;
+
+    } catch (error: any) {
+        console.log('Level Sensor OFF API Status:', error.response?.status);
+        console.log('Level Sensor OFF API Error:', error.response?.data);
+        console.log('Level Sensor OFF API Message:', error.message);
+
+        throw error;
+    }
+};

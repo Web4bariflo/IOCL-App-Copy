@@ -23,8 +23,6 @@ import {
 
 export default function SolenoidScreen() {
 
-    const [activeTab, setActiveTab] = useState<'VALVE 1' | 'VALVE 2'>('VALVE 1');
-
     const [valveStartTime, setValveStartTime] = useState<string | null>(null);
 
     const [valveCloseTime, setValveCloseTime] = useState<string | null>(null);
@@ -40,134 +38,7 @@ export default function SolenoidScreen() {
     const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>(null);
 
 
-    // const handleOpenValve = async () => {
 
-    //     try {
-
-    //         const stageId = await AsyncStorage.getItem('selectedStageId');
-
-
-    //         console.log('Selected Stage ID:', stageId);
-
-
-    //         if (!stageId) {
-
-    //             console.log('Stage ID not found');
-
-    //             return;
-
-    //         }
-
-
-    //         const valveId = activeTab === 'VALVE 1' ? 1 : 2;
-
-
-    //         console.log('Valve ID:', valveId);
-
-    //         console.log('Stage ID:', Number(stageId));
-
-
-    //         const response = await turnOnValve(
-
-    //             valveId,
-
-    //             Number(stageId)
-
-    //         );
-
-
-
-    //         console.log('Valve ON Response:', response);
-
-
-
-    //         if (response.success) {
-
-    //             setValveStartTime(response.data.started_at);
-
-
-    //             // Hide Close Time and Duration when valve is opened
-
-    //             setValveCloseTime(null);
-
-    //             setValveDuration(null);
-
-
-    //             await fetchActivityLogs();
-
-    //         }
-
-
-
-
-    //     } catch (error) {
-
-    //         console.error('Failed to open valve:', error);
-
-    //     }
-
-    // };
-
-
-    // const handleCloseValve = async () => {
-
-    // try {
-
-    // const stageId = await AsyncStorage.getItem('selectedStageId');
-
-
-    // console.log('Selected Stage ID:', stageId);
-
-
-    // if (!stageId) {
-
-    // console.log('Stage ID not found');
-
-    // return;
-
-    // }
-
-
-    // const valveId = activeTab === 'VALVE 1' ? 1 : 2;
-
-
-    // const response = await turnOffValve(
-
-    // valveId,
-
-    // Number(stageId)
-
-    // );
-
-
-    // console.log('Valve OFF Response:', response);
-
-
-    // if (response.status === 'INACTIVE') {
-
-    // setValveCloseTime(response.ended_at);
-
-    // setValveDuration(response.duration_seconds);
-
-
-    // // Hide Open Time
-
-    // setValveStartTime(null);
-
-
-    // await fetchActivityLogs();
-
-
-    // }
-
-
-    // } catch (error) {
-
-    // console.error('Failed to close valve:', error);
-
-    // }
-
-    // };
 
     const handleOpenValve = async () => {
         try {
@@ -213,136 +84,7 @@ export default function SolenoidScreen() {
         }
     };
 
-    // const handleCloseValve = async () => {
 
-    //     try {
-
-    //         const stageId = await AsyncStorage.getItem('selectedStageId');
-
-
-    //         console.log('Selected Stage ID:', stageId);
-
-
-    //         if (!stageId) {
-
-    //             console.log('Stage ID not found');
-
-    //             return;
-
-    //         }
-
-
-    //         const valveId = activeTab === 'VALVE 1' ? 1 : 2;
-
-
-    //         console.log('Closing Valve ID:', valveId);
-
-    //         console.log('Stage ID:', Number(stageId));
-
-
-    //         const response = await turnOffValve(
-
-    //             valveId,
-
-    //             Number(stageId)
-
-    //         );
-
-
-    //         console.log('Valve OFF Response:', response);
-
-    //         console.log('Valve OFF Response Data:', response?.data);
-
-
-    //         // Check status from different possible response structures
-
-    //         const status =
-
-    //             response?.data?.status ??
-
-    //             response?.status ??
-
-    //             response?.data?.equipment?.status;
-
-
-    //         const endedAt =
-
-    //             response?.data?.ended_at ??
-
-    //             response?.ended_at;
-
-
-    //         const duration =
-
-    //             response?.data?.duration_seconds ??
-
-    //             response?.duration_seconds;
-
-
-    //         // console.log('Close Status:', status);
-
-    //         // console.log('Ended At:', endedAt);
-
-    //         // console.log('Duration:', duration);
-
-
-    //         if (status === 'INACTIVE') {
-
-
-    //             // Show Close Time
-
-    //             setValveCloseTime(endedAt ?? null);
-
-
-    //             // Show Duration
-
-    //             setValveDuration(
-
-    //                 duration !== undefined && duration !== null
-
-    //                     ? Number(duration)
-
-    //                     : null
-
-    //             );
-
-
-    //             // Hide Open Time
-
-    //             setValveStartTime(null);
-
-
-    //             // Refresh activity log
-
-    //             await fetchActivityLogs();
-
-
-
-
-
-
-    //         } else {
-
-    //             console.log(
-
-    //                 'Valve close response did not return INACTIVE:',
-
-    //                 response
-
-    //             );
-
-    //         }
-
-
-    //     } catch (error: any) {
-
-    //         console.error('Failed to close valve:', error);
-
-    //         console.error('Close error response:', error?.response?.data);
-
-    //     }
-
-    // };
 
     const handleCloseValve = async () => {
         try {
@@ -387,83 +129,56 @@ export default function SolenoidScreen() {
         }
     };
 
+
     const fetchActivityLogs = async () => {
-
         try {
-
             setLogsLoading(true);
-
             setLogsError(null);
 
             const stageId = await AsyncStorage.getItem('selectedStageId');
+            const equipmentId = await AsyncStorage.getItem('solenoidValveId');
 
-
-            const equipmentId = await AsyncStorage.getItem(
-                'solenoidValveId'
-            );
-
-            if (!equipmentId) {
-                console.log('Solenoid Valve ID not found');
+            if (!stageId || !equipmentId) {
+                console.log('Stage ID or Solenoid Valve ID not found');
+                setActivityLogs([]);
                 return;
             }
 
-
-            const response = await getEquipmentManualLogs(Number(equipmentId), Number(stageId));
-
+            const response = await getEquipmentManualLogs(
+                Number(equipmentId),
+                Number(stageId)
+            );
 
             console.log('Manual Logs:', response);
 
-
             if (response?.success && Array.isArray(response?.data)) {
-
-                // Show only latest 3 records
-
-                const latestLogs = response.data
-
+                const latestLogs = [...response.data]
                     .sort(
-
                         (a: any, b: any) =>
-
                             new Date(b.created_at).getTime() -
-
                             new Date(a.created_at).getTime()
-
                     )
-
-                    .slice(0, 3);
-
+                    .slice(0, 5);
 
                 setActivityLogs(latestLogs);
-
             } else {
-
                 setActivityLogs([]);
-
             }
 
         } catch (error: any) {
-
             console.error('Failed to fetch activity logs:', error);
-
-
             setActivityLogs([]);
-
             setLogsError('Unable to load activity logs');
-
         } finally {
-
             setLogsLoading(false);
-
         }
-
     };
 
 
+
     useEffect(() => {
-
         fetchActivityLogs();
-
-    }, [activeTab]);
+    }, []);
 
 
     const formatDateTime = (dateString: string) => {
@@ -487,6 +202,19 @@ export default function SolenoidScreen() {
         });
 
     };
+
+
+    const formatDuration = (seconds: number | null) => {
+        if (seconds === null || seconds === undefined) {
+            return '--';
+        }
+
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+
+        return `${minutes} min ${remainingSeconds} sec`;
+    };
+
 
 
     return (
@@ -565,94 +293,35 @@ export default function SolenoidScreen() {
 
 
 
-                {/* Tabs */}
-
-                <View style={styles.tabsContainer}>
-
-                    <TouchableOpacity
-
-                        style={[styles.tabButton, activeTab === 'VALVE 1' && styles.tabButtonActive]}
-
-                        onPress={() => setActiveTab('VALVE 1')}
-
-                    >
-
-                        <Text style={[styles.tabButtonText, activeTab === 'VALVE 1' && styles.tabButtonTextActive]}>
-
-                            VALVE 1
-
-                        </Text>
-
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-
-                        style={[styles.tabButton, activeTab === 'VALVE 2' && styles.tabButtonActive]}
-
-                        onPress={() => setActiveTab('VALVE 2')}
-
-                    >
-
-                        <Text style={[styles.tabButtonText, activeTab === 'VALVE 2' && styles.tabButtonTextActive]}>
-
-                            VALVE 2
-
-                        </Text>
-
-                    </TouchableOpacity>
-
-                </View>
-
-
-                {/* Manual Control Card */}
-
                 <View style={styles.card}>
-
-                    <Text style={styles.cardTitle}>Solenoid Valve {activeTab === 'VALVE 1' ? '1' : '2'}</Text>
-
+                    <Text style={styles.cardTitle}>Solenoid Valve 1</Text>
                     <Text style={styles.cardSubtitle}>Manual flow control</Text>
 
                     <View style={styles.actionButtonsContainer}>
-
                         <TouchableOpacity
-
                             style={styles.openButton}
-
                             onPress={handleOpenValve}
-
                         >
-
-                            <MaterialCommunityIcons name="pipe-valve" size={24} color="#FFFFFF" />
-
+                            <MaterialCommunityIcons
+                                name="pipe-valve"
+                                size={24}
+                                color="#FFFFFF"
+                            />
                             <Text style={styles.openButtonText}>OPEN VALVE</Text>
-
                         </TouchableOpacity>
-
 
                         <TouchableOpacity
-
                             style={styles.closeButton}
-
                             onPress={handleCloseValve}
-
                         >
-
                             <MaterialCommunityIcons
-
                                 name="stop-circle-outline"
-
                                 size={24}
-
                                 color="#DC2626"
-
                             />
-
                             <Text style={styles.closeButtonText}>CLOSE VALVE</Text>
-
                         </TouchableOpacity>
-
                     </View>
-
                 </View>
 
 
@@ -810,262 +479,135 @@ export default function SolenoidScreen() {
                 </View>
 
 
-                {/* Valve Activity Log Card */}
 
+                {/* Valve Activity Log Card */}
 
                 <View style={styles.card}>
 
-
                     {/* Header */}
-
                     <View style={styles.logHeader}>
-
                         <Text style={styles.cardTitle}>
-
                             Valve Activity Log
-
                         </Text>
 
-
                         <TouchableOpacity
-
                             style={styles.viewAllRow}
-
                             onPress={() => {
-
-                                // Add your View All navigation here
-
+                                console.log('View All Activity Logs');
                             }}
-
                         >
-
                             <Text style={styles.viewAllText}>
-
                                 View All
-
                             </Text>
-
 
                             <MaterialCommunityIcons
-
                                 name="chevron-right"
-
                                 size={20}
-
                                 color="#0D9488"
-
                             />
-
                         </TouchableOpacity>
-
                     </View>
 
-
                     {/* Loading */}
-
                     {logsLoading && (
-
                         <View style={styles.emptyLogContainer}>
-
                             <Text style={styles.emptyLogText}>
-
                                 Loading activity logs...
-
                             </Text>
-
                         </View>
-
                     )}
-
 
                     {/* Error */}
-
                     {!logsLoading && logsError && (
-
                         <View style={styles.emptyLogContainer}>
-
                             <Text style={styles.errorLogText}>
-
                                 {logsError}
-
                             </Text>
-
                         </View>
-
                     )}
 
-
                     {/* No Logs */}
-
-                    {!logsLoading &&
-
-                        !logsError &&
-
-                        activityLogs.length === 0 && (
-
-                            <View style={styles.emptyLogContainer}>
-
-                                <MaterialCommunityIcons
-
-                                    name="history"
-
-                                    size={28}
-
-                                    color="#9CA3AF"
-
-                                />
-
-
-                                <Text style={styles.emptyLogText}>
-
-                                    No activity logs found
-
-                                </Text>
-
-                            </View>
-
-                        )}
-
-
-                    {/* API Logs */}
-
-                    {!logsLoading &&
-
-                        !logsError &&
-
-                        activityLogs.map((log, index) => (
-
-                            <React.Fragment key={log.id}>
-
-
-                                <View style={styles.logRow}>
-
-
-                                    <View style={{ flex: 1 }}>
-
-
-                                        <Text style={styles.logTime}>
-
-                                            {formatDateTime(log.started_at)}
-
-                                        </Text>
-
-
-                                        {/* IMPORTANT: stage is an object */}
-
-                                        <Text style={styles.logStage}>
-
-                                            {log.stage?.name ?? '--'}
-
-                                        </Text>
-
-
-                                    </View>
-
-
-                                    <View style={styles.logStatusContainer}>
-
-
-                                        <Text
-
-                                            style={[
-
-                                                styles.logStatusText,
-
-                                                {
-
-                                                    color:
-
-                                                        log.action === 'ON'
-
-                                                            ? '#10B981'
-
-                                                            : '#6B7280',
-
-                                                },
-
-                                            ]}
-
-                                        >
-
-                                            {log.action === 'ON'
-
-                                                ? 'Valve Opened'
-
-                                                : 'Valve Closed'}
-
-                                        </Text>
-
-
-                                        <View
-
-                                            style={[
-
-                                                styles.logStatusDot,
-
-                                                {
-
-                                                    backgroundColor:
-
-                                                        log.action === 'ON'
-
-                                                            ? '#10B981'
-
-                                                            : '#6B7280',
-
-                                                },
-
-                                            ]}
-
-                                        />
-
-
-                                    </View>
-
-
+                    {!logsLoading && !logsError && activityLogs.length === 0 && (
+                        <View style={styles.emptyLogContainer}>
+                            <MaterialCommunityIcons
+                                name="history"
+                                size={28}
+                                color="#9CA3AF"
+                            />
+
+                            <Text style={styles.emptyLogText}>
+                                No activity logs found
+                            </Text>
+                        </View>
+                    )}
+
+                    {/* Activity Logs Table */}
+                    {!logsLoading && !logsError && activityLogs.length > 0 && (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+                            <View>
+
+                                {/* Table Header */}
+                                <View style={styles.tableHeader}>
+                                    <Text style={styles.tableHeaderText}>
+                                        Start Time
+                                    </Text>
+
+                                    <Text style={styles.tableHeaderText}>
+                                        End Time
+                                    </Text>
+
+                                    <Text style={styles.tableHeaderText}>
+                                        Duration
+                                    </Text>
+
+                                    <Text style={styles.tableHeaderText}>
+                                        Action
+                                    </Text>
                                 </View>
 
+                                {/* Table Rows */}
+                                {activityLogs.map((log: any) => (
+                                    <View key={log.id} style={styles.tableRow}>
 
-                                {/* Duration */}
-
-                                {log.duration_seconds !== null &&
-
-                                    log.duration_seconds !== undefined && (
-
-                                        <Text style={styles.logDuration}>
-
-                                            Duration:{' '}
-
-                                            {Math.floor(
-
-                                                log.duration_seconds / 60
-
-                                            )}{' '}
-
-                                            min{' '}
-
-                                            {log.duration_seconds % 60} sec
-
+                                        {/* Start Time */}
+                                        <Text style={styles.tableCell}>
+                                            {formatDateTime(log.started_at)}
                                         </Text>
 
-                                    )}
+                                        {/* End Time */}
+                                        <Text style={styles.tableCell}>
+                                            {formatDateTime(log.ended_at)}
+                                        </Text>
 
+                                        {/* Duration */}
+                                        <Text style={styles.tableCell}>
+                                            {formatDuration(log.duration_seconds)}
+                                        </Text>
 
-                                {/* Divider */}
+                                        {/* Action Button */}
+                                        <View style={styles.tableCellAction}>
+                                            <TouchableOpacity
+                                                style={styles.setButton}
+                                                onPress={() => {
+                                                    console.log('Selected Log:', log);
+                                                    console.log('Selected Log ID:', log.id);
+                                                }}
+                                            >
+                                                <Text style={styles.setButtonText}>
+                                                    Set
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </View>
 
-                                {index < activityLogs.length - 1 && (
+                                    </View>
+                                ))}
 
-                                    <View style={styles.logDivider} />
-
-                                )}
-
-
-                            </React.Fragment>
-
-                        ))}
-
+                            </View>
+                        </ScrollView>
+                    )}
 
                 </View>
+
 
             </ScrollView>
 
@@ -1697,5 +1239,57 @@ const styles = StyleSheet.create({
         marginBottom: 6,
 
     },
+
+
+    tableHeader: {
+        flexDirection: 'row',
+        backgroundColor: '#F3F4F6',
+        borderRadius: 6,
+        paddingVertical: 12,
+        alignItems: 'center',
+    },
+
+    tableHeaderText: {
+        width: 120,
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#374151',
+        textAlign: 'center',
+    },
+
+    tableRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#E5E7EB',
+        paddingVertical: 12,
+    },
+
+    tableCell: {
+        width: 120,
+        fontSize: 12,
+        color: '#4B5563',
+        textAlign: 'center',
+    },
+
+    tableCellAction: {
+        width: 120,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    setButton: {
+        backgroundColor: '#0D9488',
+        paddingHorizontal: 16,
+        paddingVertical: 7,
+        borderRadius: 6,
+    },
+
+    setButtonText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '600',
+    },
+
 
 });
