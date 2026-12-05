@@ -261,7 +261,7 @@ export default function FlowSensorScreen() {
                                 color="#FFFFFF"
                             />
                             <Text style={styles.startButtonText}>
-                                START FLOW SENSOR
+                                START
                             </Text>
                         </TouchableOpacity>
 
@@ -274,7 +274,7 @@ export default function FlowSensorScreen() {
                                 size={24}
                                 color="#DC2626"
                             />
-                            <Text style={styles.stopButtonText}>STOP FLOW SENSOR</Text>
+                            <Text style={styles.stopButtonText}>STOP</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
