@@ -1,0 +1,74 @@
+name: Android APK
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**.md', 'LICENSE']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EXPO_PUBLIC_API_URL: https://ioclmobilebg.bc-pl.com
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Block committed .env
+        run: |
+          if git ls-files | grep -E '^\.env(\..*)?$' | grep -v '^\.env\.example$'; then
+            echo "::error::.env must not be committed"; exit 1
+          fi
+
+      - name: Block private or http API URLs in source
+        run: |
+          if grep -rnE "http://(192\.168|10\.|172\.(1[6-9]|2[0-9]|3[01]))" src app.json eas.json | grep -vE ':[0-9]+:\s*(//|\*)'; then
+            echo "::error::Private or insecure URL found in source"; exit 1
+          fi
+
+      - name: Block fake PNG files
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            if ! file "$f" | grep -q 'PNG image data'; then
+              echo "::error file=$f::not a real PNG"; bad=1
+            fi
+          done < <(git ls-files '*.png')
+          exit $bad
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bundle check
+        run: npx expo export --platform android --output-dir /tmp/expo-export
+
+  build-apk:
+    needs: checks
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Build APK on EAS
+        run: eas build -p android --profile production --non-interactive --json > build.json
+      - name: Show APK link
+        run: |
+          echo "### APK build finished" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[0] | "APK: \(.artifacts.buildUrl // "see expo.dev")\nDetails: \(.buildDetailsPageUrl // "")"' build.json >> "$GITHUB_STEP_SUMMARY" || true
