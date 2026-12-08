@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +30,7 @@ export default function InletPumpScreen() {
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState<string | null>(null);
   const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>(null);
+
 
 
 
@@ -110,21 +111,19 @@ export default function InletPumpScreen() {
 
 
 
+
+
   const handleStartPump = async () => {
     try {
       const stageId = await AsyncStorage.getItem('selectedStageId');
-
-      if (!stageId) {
-        console.log('Stage ID not found');
-        return;
-      }
       const pumpId = await AsyncStorage.getItem('inletPumpId');
 
-      if (!pumpId) {
-        console.log('Inlet Pump ID not found');
+      if (!stageId || !pumpId) {
+        Alert.alert('Error', 'Stage ID or Inlet Pump ID not found.');
         return;
       }
 
+      // First API call: Check valve status
       const response = await turnOnMotor(
         Number(pumpId),
         Number(stageId)
@@ -135,21 +134,101 @@ export default function InletPumpScreen() {
         JSON.stringify(response, null, 2)
       );
 
+      // Valve is closed: Ask for confirmation
+      if (response?.confirmation_required) {
+        Alert.alert(
+          'Valve Closed',
+          response.message,
+          [
+            {
+              text: 'Cancel',
+              style: 'cancel',
+            },
+            {
+              text: 'OK',
+              onPress: async () => {
+                try {
+                  // Second API call: Confirm starting without valve
+                  const confirmResponse = await turnOnMotor(
+                    Number(pumpId),
+                    Number(stageId),
+                    true
+                  );
+
+                  console.log(
+                    'Confirmed Motor ON Response:',
+                    JSON.stringify(confirmResponse, null, 2)
+                  );
+
+                  const currentState =
+                    confirmResponse?.data?.current_state;
+
+                  if (
+                    confirmResponse?.success &&
+                    currentState === 'ON'
+                  ) {
+                    setCurrentState('ON');
+                    setPumpStartTime(
+                      confirmResponse.data.started_at
+                    );
+
+                    setPumpEndTime(null);
+                    setPumpDuration(null);
+
+                    await fetchActivityLogs();
+
+                    Alert.alert(
+                      'Success',
+                      'Pump started successfully.'
+                    );
+                  } else {
+                    Alert.alert(
+                      'Unable to Start',
+                      confirmResponse?.message ||
+                      'Pump could not be started.'
+                    );
+                  }
+                } catch (error: any) {
+                  console.error(
+                    'Confirmed pump start failed:',
+                    error?.response?.data || error
+                  );
+
+                  Alert.alert(
+                    'Error',
+                    error?.response?.data?.message ||
+                    'Unable to start the pump.'
+                  );
+                }
+              },
+            },
+          ]
+        );
+
+        return;
+      }
+
+      // Valve is already open and pump starts successfully
       const currentState = response?.data?.current_state;
 
-      console.log('Motor Current State:', currentState);
-
       if (response?.success && currentState === 'ON') {
-
-        setCurrentState(currentState);
-
+        setCurrentState('ON');
         setPumpStartTime(response.data.started_at);
 
-        // Hide End Time and Running Time
         setPumpEndTime(null);
         setPumpDuration(null);
 
         await fetchActivityLogs();
+
+        Alert.alert(
+          'Success',
+          response.message || 'Pump started successfully.'
+        );
+      } else {
+        Alert.alert(
+          'Unable to Start',
+          response?.message || 'Pump could not be started.'
+        );
       }
 
     } catch (error: any) {
@@ -157,8 +236,16 @@ export default function InletPumpScreen() {
         'Failed to start pump:',
         error?.response?.data || error
       );
+
+      Alert.alert(
+        'Error',
+        error?.response?.data?.message ||
+        'Unable to start the pump.'
+      );
     }
   };
+
+
 
   const handleStopPump = async () => {
     try {
@@ -348,6 +435,8 @@ export default function InletPumpScreen() {
         <View style={styles.card}>
 
           <Text style={styles.cardTitle}>Manual Control</Text>
+
+          
 
           <View style={styles.actionButtonsContainer}>
 
@@ -1286,6 +1375,31 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
+  },
+
+  valveConfirmation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 12,
+    marginBottom: 12,
+  },
+
+  valveConfirmationTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+  },
+
+  valveConfirmationSubtitle: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 4,
+    marginRight: 8,
   },
 
 });

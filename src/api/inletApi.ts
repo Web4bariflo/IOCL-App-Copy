@@ -382,55 +382,95 @@ export const turnOffValve = async (valveId: number, stageId: number) => {
 };
 
 
-export const turnOnMotor = async (motorId: number, stageId: number) => {
+// export const turnOnMotor = async (motorId: number, stageId: number) => {
 
+//   try {
+
+//     const token = await AsyncStorage.getItem('accessToken');
+
+
+//     const response = await axios.post(
+
+//       `${BASE_URL}/equipment/pump/${motorId}/on/`,
+
+//       {
+
+//         stage_id: stageId,
+
+//       },
+
+//       {
+
+//         headers: {
+
+//           Authorization: `Bearer ${token}`,
+
+//         },
+
+//       }
+
+//     );
+
+
+//     console.log('Motor ON API Response:', response.data);
+
+
+//     return response.data;
+
+//   } catch (error: any) {
+
+//     console.log('Motor ON API Status:', error.response?.status);
+
+//     console.log('Motor ON API Error:', error.response?.data);
+
+//     console.log('Motor ON API Message:', error.message);
+
+
+//     throw error;
+
+//   }
+
+// };
+
+
+
+
+export const turnOnMotor = async (
+  motorId: number,
+  stageId: number,
+  confirmWithoutValve: boolean = false
+) => {
   try {
-
     const token = await AsyncStorage.getItem('accessToken');
 
-
     const response = await axios.post(
-
       `${BASE_URL}/equipment/pump/${motorId}/on/`,
-
       {
-
         stage_id: stageId,
-
+        ...(confirmWithoutValve && {
+          confirm_without_valve: true,
+        }),
       },
-
       {
-
         headers: {
-
           Authorization: `Bearer ${token}`,
-
         },
-
       }
-
     );
 
-
     console.log('Motor ON API Response:', response.data);
-
 
     return response.data;
 
   } catch (error: any) {
-
     console.log('Motor ON API Status:', error.response?.status);
-
     console.log('Motor ON API Error:', error.response?.data);
-
     console.log('Motor ON API Message:', error.message);
 
-
     throw error;
-
   }
-
 };
+
 
 
 export const turnOffMotor = async (motorId: number, stageId: number) => {

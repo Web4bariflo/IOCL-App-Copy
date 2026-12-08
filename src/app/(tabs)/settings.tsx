@@ -604,7 +604,11 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={styles.deviceRow}
             onPress={() =>
-              router.push('/inlet setting/inletpump')
+              router.push(
+                selectedModule === 'Clean Water'
+                  ? '/inlet/cleanwater/inletroutes/inletpump'
+                  : '/inlet/wastewater/inletroutes/inletpump'
+              )
             }
             activeOpacity={0.7}
           >
@@ -633,7 +637,9 @@ export default function SettingsScreen() {
             style={styles.deviceRow}
             onPress={() =>
               router.push(
-                '/inlet setting/contactorsensor'
+                selectedModule === 'Clean Water'
+                  ? '/inlet/cleanwater/inletroutes/contactorsensor'
+                  : '/inlet/wastewater/inletroutes/contactorsensor'
               )
             }
             activeOpacity={0.7}
@@ -666,7 +672,11 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={styles.deviceRow}
             onPress={() =>
-              router.push('/inlet setting/solenoid')
+              router.push(
+                selectedModule === 'Clean Water'
+                  ? '/inlet/cleanwater/inletroutes/solenoid'
+                  : '/inlet/wastewater/inletroutes/solenoid'
+              )
             }
             activeOpacity={0.7}
           >

@@ -146,7 +146,7 @@ export default function AutomaticModeScreen() {
           </View>
           <View style={styles.metricCardHorizontal}>
             <View style={[styles.metricIconCircle, { backgroundColor: '#FEF3C7' }]}>
-              <MaterialCommunityIcons name="hourglass" size={18} color="#F59E0B" />
+              <MaterialCommunityIcons name="timer-sand" size={18} color="#F59E0B" />
             </View>
             <View>
               <Text style={styles.metricLabel}>Avg. On Duration</Text>

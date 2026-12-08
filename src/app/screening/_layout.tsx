@@ -75,7 +75,6 @@ export default function ScreeningLayout() {
       <Tabs.Screen name="screening-setting/inletpump" options={{ href: null }} />
       <Tabs.Screen name="screening-setting/contactorsensor" options={{ href: null }} />
       <Tabs.Screen name="screening-setting/solenoid" options={{ href: null }} />
-      <Tabs.Screen name="screening-setting" options={{ href: null }} />
     </Tabs>
   );
 }

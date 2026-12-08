@@ -11,11 +11,8 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
-
     turnOnValve,
-
     turnOffValve,
-
     getEquipmentManualLogs,
 
 } from '../../../../../api/inletApi';
@@ -35,8 +32,7 @@ export default function SolenoidScreen() {
     const [logsLoading, setLogsLoading] = useState(false);
 
     const [logsError, setLogsError] = useState<string | null>(null);
-    const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>(null);
-
+    const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>('OFF');
 
 
 
@@ -252,43 +248,61 @@ export default function SolenoidScreen() {
                 {/* Valve Status Card */}
 
                 <View style={styles.card}>
-
                     <View style={styles.statusCardContent}>
-
                         <Image
-
                             source={require('@/assets/images/solenoid.png')}
-
                             style={styles.valveLargeIcon}
-
                             resizeMode="contain"
-
                         />
 
                         <View style={styles.statusTextContainer}>
-
                             <Text style={styles.statusTitle}>Valve Status</Text>
 
                             <View style={styles.statusRow}>
+                                <View
+                                    style={
+                                        currentState === 'ON'
+                                            ? styles.statusDotGreen
+                                            : currentState === 'OFF'
+                                                ? styles.statusDotRed
+                                                : styles.statusDotGray
+                                    }
+                                />
 
-                                <View style={styles.statusDotGreen} />
-
-                                <Text style={styles.statusTextGreen}>Connected</Text>
-
+                                <Text
+                                    style={
+                                        currentState === 'ON'
+                                            ? styles.statusTextGreen
+                                            : currentState === 'OFF'
+                                                ? styles.statusTextRed
+                                                : styles.statusTextGray
+                                    }
+                                >
+                                    {currentState === 'ON'
+                                        ? 'Connected'
+                                        : currentState === 'OFF'
+                                            ? 'Disconnected'
+                                            : 'Unknown'}
+                                </Text>
                             </View>
-
-                            <Text style={styles.statusSubtitle}>2 valves online</Text>
-
                         </View>
 
-                        <View style={styles.activeBadge}>
-
-                            <Text style={styles.activeBadgeText}>ACTIVE</Text>
-
+                        <View
+                            style={[
+                                styles.activeBadge,
+                                currentState === 'OFF' && styles.inactiveBadge,
+                                currentState === null && styles.unknownBadge,
+                            ]}
+                        >
+                            <Text style={styles.activeBadgeText}>
+                                {currentState === 'ON'
+                                    ? 'ACTIVE'
+                                    : currentState === 'OFF'
+                                        ? 'INACTIVE'
+                                        : 'UNKNOWN'}
+                            </Text>
                         </View>
-
                     </View>
-
                 </View>
 
 
@@ -1175,67 +1189,48 @@ const styles = StyleSheet.create({
     },
 
     logDivider: {
-
         height: 1,
-
         backgroundColor: '#F3F4F6',
-
         marginVertical: 4,
 
     },
 
     emptyLogContainer: {
-
         alignItems: 'center',
-
         justifyContent: 'center',
-
         paddingVertical: 20,
 
     },
 
 
     emptyLogText: {
-
         fontSize: 13,
-
         color: '#6B7280',
-
         marginTop: 6,
 
     },
 
 
     errorLogText: {
-
         fontSize: 13,
-
         color: '#DC2626',
-
         textAlign: 'center',
 
     },
 
 
     logStage: {
-
         fontSize: 11,
-
         color: '#9CA3AF',
-
         marginTop: 3,
 
     },
 
 
     logDuration: {
-
         fontSize: 11,
-
         color: '#6B7280',
-
         marginTop: -4,
-
         marginBottom: 6,
 
     },
@@ -1291,5 +1286,39 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
 
+    statusDotRed: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: '#EF4444',
+         marginRight: 6,
+    },
 
+    statusDotGray: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: '#9CA3AF',
+        marginRight: 6,
+    },
+
+    statusTextRed: {
+        color: '#EF4444',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+
+    statusTextGray: {
+        color: '#9CA3AF',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+
+    inactiveBadge: {
+        backgroundColor: '#EF4444',
+    },
+
+    unknownBadge: {
+        backgroundColor: '#9CA3AF',
+    },
 });
