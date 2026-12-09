@@ -175,9 +175,9 @@
 //         }}
 //       />
 //     </Tabs>
-    
 
-    
+
+
 //   );
 // }
 
@@ -379,13 +379,13 @@ export default function TabLayout() {
         tabBarStyle: hideTabBar
           ? { display: 'none' }
           : {
-              backgroundColor: '#FFFFFF',
-              borderTopWidth: 1,
-              borderTopColor: '#E5E5EA',
-              height: 60 + insets.bottom,
-              paddingBottom: 8 + insets.bottom,
-              paddingTop: 8,
-            },
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#E5E5EA',
+            height: 60 + insets.bottom,
+            paddingBottom: 8 + insets.bottom,
+            paddingTop: 8,
+          },
       }}
     >
       <Tabs.Screen
@@ -439,6 +439,19 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen name="inlet" options={{ href: null }} />
+      <Tabs.Screen
+        name="inlet/cleanwater"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="inlet/wastewater"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }

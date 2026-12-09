@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Switch, } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -33,6 +33,7 @@ export default function SolenoidScreen() {
 
     const [logsError, setLogsError] = useState<string | null>(null);
     const [currentState, setCurrentState] = useState<'ON' | 'OFF' | null>('OFF');
+    const [isValveControlEnabled, setIsValveControlEnabled] = useState(false);
 
 
 
@@ -307,7 +308,7 @@ export default function SolenoidScreen() {
 
 
 
-                <View style={styles.card}>
+                {/* <View style={styles.card}>
                     <Text style={styles.cardTitle}>Solenoid Valve 1</Text>
                     <Text style={styles.cardSubtitle}>Manual flow control</Text>
 
@@ -333,6 +334,56 @@ export default function SolenoidScreen() {
                                 size={24}
                                 color="#DC2626"
                             />
+                            <Text style={styles.closeButtonText}>CLOSE VALVE</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View> */}
+
+                <View style={styles.card}>
+                    <Text style={styles.cardTitle}>Solenoid Valve 1</Text>
+                    <Text style={styles.cardSubtitle}>Manual flow control</Text>
+
+                    {/* Enable / Disable Switch */}
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginVertical: 8,
+                        }}
+                    >
+                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>
+                            Enable Valve Control
+                        </Text>
+
+                        <Switch
+                            value={isValveControlEnabled}
+                            onValueChange={setIsValveControlEnabled}
+                            trackColor={{ false: '#D1D5DB', true: '#0D9488' }}
+                            thumbColor="#FFFFFF"
+                        />
+                    </View>
+
+                    {/* Open and Close Buttons */}
+                    <View
+                        style={[
+                            styles.actionButtonsContainer,
+                            !isValveControlEnabled && { opacity: 0.4 },
+                        ]}
+                    >
+                        <TouchableOpacity
+                            style={styles.openButton}
+                            onPress={handleOpenValve}
+                            disabled={!isValveControlEnabled}
+                        >
+                            <Text style={styles.openButtonText}>OPEN VALVE</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={styles.closeButton}
+                            onPress={handleCloseValve}
+                            disabled={!isValveControlEnabled}
+                        >
                             <Text style={styles.closeButtonText}>CLOSE VALVE</Text>
                         </TouchableOpacity>
                     </View>
@@ -914,7 +965,7 @@ const styles = StyleSheet.create({
 
         color: '#6B7280',
 
-        marginBottom: 16,
+        marginBottom: 8,
 
     },
 
@@ -924,7 +975,7 @@ const styles = StyleSheet.create({
 
         gap: 12,
 
-        marginTop: 8,
+        marginTop: 4,
 
     },
 
@@ -1291,7 +1342,7 @@ const styles = StyleSheet.create({
         height: 8,
         borderRadius: 4,
         backgroundColor: '#EF4444',
-         marginRight: 6,
+        marginRight: 6,
     },
 
     statusDotGray: {

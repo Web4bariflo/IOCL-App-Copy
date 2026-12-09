@@ -126,20 +126,42 @@ export default function FlowSensorScreen() {
 
             console.log('Flow Sensor Manual Logs:', response);
 
-            if (response?.success && Array.isArray(response?.data)) {
-                const latestLogs = [...response.data]
-                    .sort(
-                        (a: any, b: any) =>
+            if (response.success) {
+
+                // 1. Update current sensor status
+                setCurrentState(response.current_state);
+
+                // 2. Restore latest execution details
+                const latestLog = response.data?.[0];
+
+                if (latestLog) {
+                    if (latestLog.is_running) {
+                        setStartTime(latestLog.started_at);
+                        setEndTime(null);
+                        setDuration(null);
+                    } else {
+                        setStartTime(null);
+                        setEndTime(latestLog.ended_at);
+                        setDuration(latestLog.duration_seconds);
+                    }
+                }
+
+                // 3. Update activity logs
+                if (Array.isArray(response.data)) {
+                    const sortedLogs = [...response.data].sort(
+                        (a, b) =>
                             new Date(b.created_at).getTime() -
                             new Date(a.created_at).getTime()
-                    )
-                    .slice(0, 5);
+                    );
 
-                setActivityLogs(latestLogs);
+                    setActivityLogs(sortedLogs.slice(0, 5));
+                } else {
+                    setActivityLogs([]);
+                }
+
             } else {
                 setActivityLogs([]);
             }
-
         } catch (error: any) {
             console.log(
                 'Failed to fetch Flow Sensor logs:',
@@ -211,17 +233,18 @@ export default function FlowSensorScreen() {
                                         currentState === 'OFF' && styles.statusDotOff,
                                     ]}
                                 />
+
                                 <Text
                                     style={[
                                         styles.statusTextGreen,
                                         currentState === 'OFF' && styles.statusTextOff,
                                     ]}
                                 >
-                                    {currentState === 'ON' ? 'Monitoring' : 'Ready'}
+                                    {currentState === 'ON' ? 'Running' : 'Ready'}
                                 </Text>
                             </View>
 
-                            <Text style={styles.statusSubtitle}>1 sensor online</Text>
+                            <Text style={styles.statusSubtitle}>1 sensor</Text>
                         </View>
 
                         <View
@@ -236,7 +259,7 @@ export default function FlowSensorScreen() {
                                     currentState === 'ON' && styles.onBadgeText,
                                 ]}
                             >
-                                {currentState === 'ON' ? 'ON' : 'OFF'}
+                                {currentState}
                             </Text>
                         </View>
                     </View>
@@ -675,64 +698,64 @@ const styles = StyleSheet.create({
     },
 
     tableHeader: {
-    flexDirection: 'row',
-    backgroundColor: '#F3F4F6',
-    paddingVertical: 12,
-    borderRadius: 6,
-},
+        flexDirection: 'row',
+        backgroundColor: '#F3F4F6',
+        paddingVertical: 12,
+        borderRadius: 6,
+    },
 
-tableHeaderText: {
-    width: 105,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#374151',
-    textAlign: 'center',
-},
+    tableHeaderText: {
+        width: 105,
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#374151',
+        textAlign: 'center',
+    },
 
-tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-},
+    tableRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#E5E7EB',
+    },
 
-tableCell: {
-    width: 105,
-    fontSize: 12,
-    color: '#4B5563',
-    textAlign: 'center',
-},
+    tableCell: {
+        width: 105,
+        fontSize: 12,
+        color: '#4B5563',
+        textAlign: 'center',
+    },
 
-tableActionCell: {
-    width: 105,
-    alignItems: 'center',
-},
+    tableActionCell: {
+        width: 105,
+        alignItems: 'center',
+    },
 
-setButton: {
-    backgroundColor: '#0D9488',
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 5,
-},
+    setButton: {
+        backgroundColor: '#0D9488',
+        paddingHorizontal: 16,
+        paddingVertical: 7,
+        borderRadius: 5,
+    },
 
-setButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-},
+    setButtonText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '700',
+    },
 
-emptyLogText: {
-    fontSize: 13,
-    color: '#6B7280',
-    textAlign: 'center',
-    paddingVertical: 15,
-},
+    emptyLogText: {
+        fontSize: 13,
+        color: '#6B7280',
+        textAlign: 'center',
+        paddingVertical: 15,
+    },
 
-errorLogText: {
-    fontSize: 13,
-    color: '#DC2626',
-    textAlign: 'center',
-    paddingVertical: 15,
-},
+    errorLogText: {
+        fontSize: 13,
+        color: '#DC2626',
+        textAlign: 'center',
+        paddingVertical: 15,
+    },
 });
