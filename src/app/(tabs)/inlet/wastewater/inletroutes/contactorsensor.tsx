@@ -14,6 +14,8 @@ import {
 
   Image,
 
+  Switch,
+
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,14 +39,16 @@ import {
 
 export default function ContactorSensorScreen() {
 
-  const [sensors, setSensors] = useState<any[]>([]);
-  const [activeSensorCount, setActiveSensorCount] = useState(0);
+  // const [sensors, setSensors] = useState<any[]>([]);
+  // const [activeSensorCount, setActiveSensorCount] = useState(0);
   const [detectionLogs, setDetectionLogs] = useState<any[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState<string | null>(null);
   const [startTime, setStartTime] = useState<string | null>(null);
   const [endTime, setEndTime] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
+  const [isSensorControlEnabled, setIsSensorControlEnabled] = useState(false);
+  const [sensorState, setSensorState] = useState<'ON' | 'OFF'>('OFF');
 
 
   const handleSensorOn = async () => {
@@ -65,6 +69,7 @@ export default function ContactorSensorScreen() {
       console.log('Level Sensor ON Response:', response);
 
       if (response.success) {
+        setSensorState(response.data.current_state);
         setStartTime(response.data.started_at);
         setEndTime(null);
         setDuration(null);
@@ -100,6 +105,7 @@ export default function ContactorSensorScreen() {
 
       if (response.success) {
         setStartTime(null);
+        setSensorState(response.data.current_state);
         setEndTime(response.data.ended_at);
         setDuration(response.data.duration_seconds);
 
@@ -182,41 +188,47 @@ export default function ContactorSensorScreen() {
 
   };
 
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     const loadSensors = async () => {
+  //       try {
+  //         const stageId = await AsyncStorage.getItem('selectedStageId');
+
+  //         if (!stageId) {
+  //           console.log('Stage ID not found');
+  //           return;
+  //         }
+
+  //         const response = await getSensors(Number(stageId));
+
+  //         console.log(
+  //           'Sensors API Response:',
+  //           JSON.stringify(response, null, 2)
+  //         );
+
+  //         const sensorData = response?.sensors || [];
+
+  //         setSensors(sensorData);
+
+  //         const onlineSensorCount = sensorData.filter(
+  //           (sensor: any) => sensor.current_state === 'ON'
+  //         ).length;
+
+  //         setActiveSensorCount(onlineSensorCount);
+
+  //         console.log('Online Sensors:', onlineSensorCount);
+  //       } catch (error) {
+  //         console.error('Error fetching sensors:', error);
+  //       }
+  //     };
+
+  //     loadSensors();
+  //     fetchDetectionLogs();
+  //   }, [])
+  // );
+
   useFocusEffect(
     useCallback(() => {
-      const loadSensors = async () => {
-        try {
-          const stageId = await AsyncStorage.getItem('selectedStageId');
-
-          if (!stageId) {
-            console.log('Stage ID not found');
-            return;
-          }
-
-          const response = await getSensors(Number(stageId));
-
-          console.log(
-            'Sensors API Response:',
-            JSON.stringify(response, null, 2)
-          );
-
-          const sensorData = response?.sensors || [];
-
-          setSensors(sensorData);
-
-          const onlineSensorCount = sensorData.filter(
-            (sensor: any) => sensor.current_state === 'ON'
-          ).length;
-
-          setActiveSensorCount(onlineSensorCount);
-
-          console.log('Online Sensors:', onlineSensorCount);
-        } catch (error) {
-          console.error('Error fetching sensors:', error);
-        }
-      };
-
-      loadSensors();
       fetchDetectionLogs();
     }, [])
   );
@@ -260,7 +272,7 @@ export default function ContactorSensorScreen() {
 
           <Text style={styles.headerTitle}>
 
-            Contactless Sensors
+            Level Sensor
 
           </Text>
 
@@ -290,35 +302,26 @@ export default function ContactorSensorScreen() {
         {/* ================= SENSOR STATUS CARD ================= */}
 
         <View style={styles.card}>
-
           <View style={styles.statusCardContent}>
-
-
             <Image
-
               source={require('@/assets/images/contactor.png')}
-
               style={styles.sensorLargeIcon}
-
               resizeMode="contain"
-
             />
 
-
             <View style={styles.statusTextContainer}>
-
               <Text style={styles.statusTitle}>
                 Sensor Status
               </Text>
 
-              {/* Sensor Connection Status */}
+              {/* Active / Inactive Status */}
               <View style={styles.statusRow}>
                 <View
                   style={[
                     styles.statusDotGreen,
                     {
                       backgroundColor:
-                        activeSensorCount > 0 ? '#10B981' : '#9CA3AF',
+                        sensorState === 'ON' ? '#10B981' : '#9CA3AF',
                     },
                   ]}
                 />
@@ -328,127 +331,22 @@ export default function ContactorSensorScreen() {
                     styles.statusTextGreen,
                     {
                       color:
-                        activeSensorCount > 0 ? '#10B981' : '#6B7280',
+                        sensorState === 'ON' ? '#10B981' : '#6B7280',
                     },
                   ]}
                 >
-                  {activeSensorCount > 0 ? 'Connected' : 'Offline'}
+                  {sensorState === 'ON' ? 'Active' : 'Inactive'}
                 </Text>
               </View>
-
-              <Text style={styles.statusSubtitle}>
-                {activeSensorCount > 0
-                  ? '1 sensor online'
-                  : '1 sensor offline'}
-              </Text>
-
             </View>
 
-            {/* 
-
-<View
-
-style={[
-
-styles.statusBadge,
-
-{
-
-backgroundColor: isPowerOn
-
-? '#0D9488'
-
-: '#F3F4F6',
-
-},
-
-]}
-
->
-
-<Text
-
-style={[
-
-styles.statusBadgeText,
-
-{
-
-color: isPowerOn
-
-? '#FFFFFF'
-
-: '#6B7280',
-
-},
-
-]}
-
->
-
-{isPowerOn ? 'ACTIVE' : 'OFF'}
-
-</Text>
-
-</View> */}
-
-
-            {/* <View
-
-              style={[
-
-                styles.statusBadge,
-
-                {
-
-                  backgroundColor:
-
-                    activeSensorCount > 0
-
-                      ? '#0D9488'
-
-                      : '#F3F4F6',
-
-                },
-
-              ]}
-
-            >
-
-              <Text
-
-                style={[
-
-                  styles.statusBadgeText,
-
-                  {
-
-                    color:
-
-                      activeSensorCount > 0
-
-                        ? '#FFFFFF'
-
-                        : '#6B7280',
-
-                  },
-
-                ]}
-
-              >
-
-                {activeSensorCount > 0 ? 'ACTIVE' : 'OFF'}
-
-              </Text>
-
-            </View> */}
-
+            {/* ON / OFF Badge */}
             <View
               style={[
                 styles.statusBadge,
                 {
                   backgroundColor:
-                    activeSensorCount > 0 ? '#0D9488' : '#F3F4F6',
+                    sensorState === 'ON' ? '#0D9488' : '#F3F4F6',
                 },
               ]}
             >
@@ -457,24 +355,19 @@ color: isPowerOn
                   styles.statusBadgeText,
                   {
                     color:
-                      activeSensorCount > 0 ? '#FFFFFF' : '#6B7280',
+                      sensorState === 'ON' ? '#FFFFFF' : '#6B7280',
                   },
                 ]}
               >
-                {activeSensorCount > 0 ? 'ACTIVE' : 'OFF'}
+                {sensorState}
               </Text>
             </View>
-
-
           </View>
-
-
-
         </View>
 
         {/* ================= SENSOR CONTROL CARD ================= */}
 
-        <View style={styles.card}>
+        {/* <View style={styles.card}>
           <Text style={styles.cardTitle}>
             Sensor Control
           </Text>
@@ -513,7 +406,82 @@ color: isPowerOn
               </Text>
             </TouchableOpacity>
           </View>
+        </View> */}
+
+
+        {/* ================= SENSOR CONTROL CARD ================= */}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>
+            Sensor Control
+          </Text>
+
+          <Text style={styles.cardSubtitle}>
+            Manually control the contactless sensor
+          </Text>
+
+          {/* Enable / Disable Switch */}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginVertical: 4,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>
+              Enable Sensor Control
+            </Text>
+
+            <Switch
+              value={isSensorControlEnabled}
+              onValueChange={setIsSensorControlEnabled}
+              trackColor={{ false: '#D1D5DB', true: '#0D9488' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {/* Sensor ON / OFF Buttons */}
+          <View
+            style={[
+              styles.sensorControlContainer,
+              !isSensorControlEnabled && { opacity: 0.4 },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleSensorOn}
+              disabled={!isSensorControlEnabled}
+            >
+              <MaterialCommunityIcons
+                name="play"
+                size={20}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.sensorButtonText}>
+                SENSOR ON
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.stopButton}
+              onPress={handleSensorOff}
+              disabled={!isSensorControlEnabled}
+            >
+              <MaterialCommunityIcons
+                name="stop"
+                size={20}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.sensorButtonText}>
+                SENSOR OFF
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
+
 
         {/* Start Time */}
         {startTime && (

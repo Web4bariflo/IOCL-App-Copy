@@ -6,6 +6,7 @@ import {
     ScrollView,
     TouchableOpacity,
     Image,
+    Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -27,6 +28,7 @@ export default function FlowSensorScreen() {
     const [activityLogs, setActivityLogs] = useState<any[]>([]);
     const [logsLoading, setLogsLoading] = useState(false);
     const [logsError, setLogsError] = useState<string | null>(null);
+    const [isFlowSensorControlEnabled, setIsFlowSensorControlEnabled] = useState(false);
 
 
     const handleStart = async () => {
@@ -266,7 +268,7 @@ export default function FlowSensorScreen() {
                 </View>
 
                 {/* Manual Control Card */}
-                <View style={styles.card}>
+                {/* <View style={styles.card}>
                     <Text style={styles.cardTitle}>Manual Control</Text>
 
                     <View style={styles.actionButtonsContainer}>
@@ -300,7 +302,76 @@ export default function FlowSensorScreen() {
                             <Text style={styles.stopButtonText}>STOP</Text>
                         </TouchableOpacity>
                     </View>
+                </View> */}
+
+
+                {/* Manual Control Card */}
+                <View style={styles.card}>
+                    <Text style={styles.cardTitle}>Manual Control</Text>
+
+                    {/* Enable / Disable Switch */}
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginVertical: 4,
+                        }}
+                    >
+                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>
+                            Enable Flow Sensor Control
+                        </Text>
+
+                        <Switch
+                            value={isFlowSensorControlEnabled}
+                            onValueChange={setIsFlowSensorControlEnabled}
+                            trackColor={{ false: '#D1D5DB', true: '#0D9488' }}
+                            thumbColor="#FFFFFF"
+                        />
+                    </View>
+
+                    {/* Start / Stop Buttons */}
+                    <View
+                        style={[
+                            styles.actionButtonsContainer,
+                            !isFlowSensorControlEnabled && { opacity: 0.4 },
+                        ]}
+                    >
+                        <TouchableOpacity
+                            style={[
+                                styles.startButton,
+                                loading && { opacity: 0.6 },
+                            ]}
+                            onPress={handleStart}
+                            disabled={
+                                !isFlowSensorControlEnabled ||
+                                loading ||
+                                currentState === 'ON'
+                            }
+                        >
+                            <MaterialCommunityIcons
+                                name="power"
+                                size={24}
+                                color="#FFFFFF"
+                            />
+                            <Text style={styles.startButtonText}>START</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={styles.stopButton}
+                            onPress={handleStop}
+                            disabled={!isFlowSensorControlEnabled || loading || currentState === 'OFF'}
+                        >
+                            <MaterialCommunityIcons
+                                name="stop-circle-outline"
+                                size={24}
+                                color="#DC2626"
+                            />
+                            <Text style={styles.stopButtonText}>STOP</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
+
 
                 {/* Start Time */}
                 {startTime && (
