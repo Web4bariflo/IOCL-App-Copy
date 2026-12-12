@@ -559,8 +559,6 @@ export const getEquipmentManualLogs = async (equipmentId: number, stageId: numbe
   try {
 
     const token = await AsyncStorage.getItem('accessToken');
-
-
     const response = await axios.get(
 
       `${BASE_URL}/equipment/manual-logs/${equipmentId}/`,

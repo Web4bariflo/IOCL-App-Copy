@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
     View,
     Text,
@@ -32,7 +33,12 @@ export default function SettingsScreen() {
 
     const [loading, setLoading] = useState(false);
 
-
+    // Reset operating mode when returning to Settings
+    useFocusEffect(
+        useCallback(() => {
+            setOperatingMode('MANUAL');
+        }, [])
+    );
 
 
     useEffect(() => {
@@ -174,9 +180,16 @@ export default function SettingsScreen() {
                                     styles.toggleButton,
                                     operatingMode === 'AUTO' && styles.toggleButtonActive,
                                 ]}
+                                // onPress={() => {
+                                //     setOperatingMode('AUTO');
+                                //     router.push('/inlet/wastewater');
+                                // }}
                                 onPress={() => {
                                     setOperatingMode('AUTO');
-                                    router.push('/inlet/wastewater');
+
+                                    setTimeout(() => {
+                                        router.push('/inlet/wastewater');
+                                    }, 200);
                                 }}
                                 activeOpacity={0.7}
                             >
