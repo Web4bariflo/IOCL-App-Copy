@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -24,6 +25,12 @@ export default function StepperMotorScreen() {
   const [voltage, setVoltage] = useState('');
   const [minutes, setMinutes] = useState('');
   const [seconds, setSeconds] = useState('');
+  const [motorStatus, setMotorStatus] = useState('UNKNOWN');
+  const [isStarting, setIsStarting] = useState(false);
+  const [executionId, setExecutionId] = useState<number | null>(null);
+  const [isStopping, setIsStopping] = useState(false);
+  const [currentState, setCurrentState] =
+    useState<'ON' | 'OFF' | null>(null);
   // const [rpm, setRpm] = useState(120);
 
   // const increaseRpm = () => setRpm(prev => prev + 10);
@@ -63,20 +70,149 @@ export default function StepperMotorScreen() {
         stageId
       );
 
+      // if (response.success) {
+      //   setMotorLogs(response.data.slice(0, 3));
+      // }
       if (response.success) {
         setMotorLogs(response.data.slice(0, 3));
+
+        if (
+          response.current_state === 'ON' ||
+          response.current_state === 'OFF'
+        ) {
+          setCurrentState(response.current_state);
+        } else {
+          setCurrentState(null);
+        }
+
+        console.log('Motor Current State:', response.current_state);
+      } else {
+        setCurrentState(null);
       }
     } catch (error) {
       console.log('Failed to fetch motor logs:', error);
     }
   };
 
+  // useEffect(() => {
+  //   fetchMotorLogs();
+  // }, []);
+
   useEffect(() => {
     fetchMotorLogs();
+
+    const interval = setInterval(() => {
+      fetchMotorLogs();
+    }, 2000);
+
+    return () => clearInterval(interval);
   }, []);
 
+  // const handleStartMotor = async () => {
+  //   try {
+  //     const storedStageId = await AsyncStorage.getItem(
+  //       'mixingTankStageId'
+  //     );
+
+  //     const storedMotorIds = await AsyncStorage.getItem(
+  //       'mixingTankMotorIds'
+  //     );
+
+  //     if (!storedStageId) {
+  //       console.log('Mixing Tank Stage ID not found');
+  //       return;
+  //     }
+
+  //     if (!storedMotorIds) {
+  //       console.log('Mixing Tank Motor IDs not found');
+  //       return;
+  //     }
+
+  //     const stageId = Number(storedStageId);
+
+  //     const motorIds = JSON.parse(storedMotorIds);
+
+  //     // If this screen is for the first motor
+  //     const equipmentId = motorIds[0];
+
+  //     console.log('Stage ID:', stageId);
+  //     console.log('Motor ID:', equipmentId);
+
+  //     const response = await turnOnMixTankMotor(
+  //       equipmentId,
+  //       stageId
+  //     );
+
+  //     if (response.success) {
+  //       setMotorRunning(true);
+
+  //       const startTime = new Date(
+  //         response.data.started_at
+  //       ).toLocaleTimeString([], {
+  //         hour: '2-digit',
+  //         minute: '2-digit',
+  //       });
+
+  //       setMotorStartTime(startTime);
+
+  //       // Clear previous stop information
+  //       setMotorEndTime(null);
+  //       setMotorDuration(null);
+
+  //       fetchMotorLogs();
+  //     }
+  //   } catch (error) {
+  //     console.log('Failed to start motor:', error);
+  //   }
+  // };
+
   const handleStartMotor = async () => {
+    if (isStarting || motorStatus === 'ENABLE_PENDING') {
+      return;
+    }
+
+    // Convert input values into numbers
+    const voltageValue = Number(voltage);
+    const minutesValue = Number(minutes);
+    const secondsValue = Number(seconds);
+
+    // Convert duration into total seconds
+    const totalSeconds =
+      minutesValue * 60 + secondsValue;
+
+    // Validate voltage
+    if (
+      !voltage.trim() ||
+      !Number.isFinite(voltageValue) ||
+      voltageValue <= 0
+    ) {
+      Alert.alert(
+        'Invalid Voltage',
+        'Please enter a valid voltage.'
+      );
+      return;
+    }
+
+    // Validate duration
+    if (
+      !Number.isInteger(minutesValue) ||
+      !Number.isInteger(secondsValue) ||
+      minutesValue < 0 ||
+      secondsValue < 0 ||
+      secondsValue > 59 ||
+      !Number.isSafeInteger(totalSeconds) ||
+      totalSeconds <= 0
+    ) {
+      Alert.alert(
+        'Invalid Duration',
+        'Please enter a valid duration. Seconds must be between 0 and 59.'
+      );
+      return;
+    }
+
     try {
+      setIsStarting(true);
+
       const storedStageId = await AsyncStorage.getItem(
         'mixingTankStageId'
       );
@@ -99,37 +235,146 @@ export default function StepperMotorScreen() {
 
       const motorIds = JSON.parse(storedMotorIds);
 
-      // If this screen is for the first motor
       const equipmentId = motorIds[0];
+
+      if (
+        !Number.isInteger(equipmentId) ||
+        equipmentId <= 0 ||
+        !Number.isInteger(stageId) ||
+        stageId <= 0
+      ) {
+        console.log('Invalid Equipment ID or Stage ID');
+        return;
+      }
 
       console.log('Stage ID:', stageId);
       console.log('Motor ID:', equipmentId);
+      console.log('Voltage:', voltageValue);
+      console.log('Duration in Seconds:', totalSeconds);
 
+      // Call START MOTOR API
       const response = await turnOnMixTankMotor(
         equipmentId,
-        stageId
+        stageId,
+        voltageValue,
+        totalSeconds
       );
 
       if (response.success) {
-        setMotorRunning(true);
+        setExecutionId(response.data.execution_id);
 
-        const startTime = new Date(
-          response.data.started_at
-        ).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
+        setMotorStatus(response.data.status);
 
-        setMotorStartTime(startTime);
+        // Clear previous operation details
+        setMotorStartTime(null);
+        setMotorEndTime(null);
+        setMotorDuration(null);
+
+        console.log(
+          'Execution ID:',
+          response.data.execution_id
+        );
+
+        console.log(
+          'Motor Status:',
+          response.data.status
+        );
+
+        console.log(
+          'Motor State:',
+          response.data.motor
+        );
+
         fetchMotorLogs();
+      } else {
+        Alert.alert(
+          'Unable to Start Motor',
+          response.detail || response.message
+        );
       }
-    } catch (error) {
-      console.log('Failed to start motor:', error);
+
+    } catch (error: any) {
+      console.log(
+        'Failed to start motor:',
+        error?.response?.data || error
+      );
+
+      Alert.alert(
+        'Unable to Start Motor',
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        'Failed to start motor.'
+      );
+
+    } finally {
+      setIsStarting(false);
     }
   };
 
+  // const handleStopMotor = async () => {
+  //   try {
+  //     const storedStageId = await AsyncStorage.getItem(
+  //       'mixingTankStageId'
+  //     );
+
+  //     const storedMotorIds = await AsyncStorage.getItem(
+  //       'mixingTankMotorIds'
+  //     );
+
+  //     if (!storedStageId) {
+  //       console.log('Mixing Tank Stage ID not found');
+  //       return;
+  //     }
+
+  //     if (!storedMotorIds) {
+  //       console.log('Mixing Tank Motor IDs not found');
+  //       return;
+  //     }
+
+  //     const stageId = Number(storedStageId);
+  //     const motorIds = JSON.parse(storedMotorIds);
+
+  //     const equipmentId = motorIds[0];
+
+  //     console.log('Stage ID:', stageId);
+  //     console.log('Motor ID:', equipmentId);
+
+  //     const response = await turnOffMixTankMotor(
+  //       equipmentId,
+  //       stageId
+  //     );
+
+  //     if (response.success) {
+  //       setMotorRunning(false);
+
+  //       const endTime = new Date(
+  //         response.data.ended_at
+  //       ).toLocaleTimeString([], {
+  //         hour: '2-digit',
+  //         minute: '2-digit',
+  //       });
+
+  //       // Clear previous start time
+  //       setMotorStartTime(null);
+
+  //       setMotorEndTime(endTime);
+  //       setMotorDuration(response.data.duration_seconds);
+
+  //       fetchMotorLogs();
+  //     }
+  //   } catch (error) {
+  //     console.log('Failed to stop motor:', error);
+  //   }
+  // };
+
   const handleStopMotor = async () => {
+    if (isStopping) {
+      return;
+    }
+
     try {
+      setIsStopping(true);
+
       const storedStageId = await AsyncStorage.getItem(
         'mixingTankStageId'
       );
@@ -153,30 +398,71 @@ export default function StepperMotorScreen() {
 
       const equipmentId = motorIds[0];
 
+      if (
+        !Number.isInteger(equipmentId) ||
+        equipmentId <= 0 ||
+        !Number.isInteger(stageId) ||
+        stageId <= 0
+      ) {
+        console.log('Invalid Equipment ID or Stage ID');
+        return;
+      }
+
       console.log('Stage ID:', stageId);
       console.log('Motor ID:', equipmentId);
 
+      // Call STOP MOTOR API
       const response = await turnOffMixTankMotor(
         equipmentId,
         stageId
       );
 
       if (response.success) {
-        setMotorRunning(false);
+        setExecutionId(response.data.execution_id);
 
-        const endTime = new Date(
-          response.data.ended_at
-        ).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
+        setMotorStatus(response.data.status);
 
-        setMotorEndTime(endTime);
-        setMotorDuration(response.data.duration_seconds);
+        console.log(
+          'Execution ID:',
+          response.data.execution_id
+        );
+
+        console.log(
+          'Motor Command:',
+          response.data.command
+        );
+
+        console.log(
+          'Motor Status:',
+          response.data.status
+        );
+
         fetchMotorLogs();
+
+      } else {
+        Alert.alert(
+          'Unable to Stop Motor',
+          response.detail ||
+          response.message ||
+          'Failed to stop motor.'
+        );
       }
-    } catch (error) {
-      console.log('Failed to stop motor:', error);
+
+    } catch (error: any) {
+      console.log(
+        'Failed to stop motor:',
+        error?.response?.data || error
+      );
+
+      Alert.alert(
+        'Unable to Stop Motor',
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        'Failed to stop motor.'
+      );
+
+    } finally {
+      setIsStopping(false);
     }
   };
 
@@ -197,7 +483,7 @@ export default function StepperMotorScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
 
         {/* MOTOR STATUS CARD */}
-        <View style={styles.card}>
+        {/* <View style={styles.card}>
           <View style={styles.motorStatusRow}>
             <Image
               source={require('../../../../assets/images/StepperMotor.png')}
@@ -216,6 +502,69 @@ export default function StepperMotorScreen() {
             <View style={styles.offBadge}>
               <Text style={styles.offText}>OFF</Text>
             </View>
+          </View>
+        </View> */}
+
+        {/* MOTOR STATUS CARD */}
+        <View style={styles.card}>
+          <View style={styles.motorStatusRow}>
+
+            <Image
+              source={require('../../../../assets/images/StepperMotor.png')}
+              style={styles.motorImage}
+              resizeMode="contain"
+            />
+
+            <View style={{ flex: 1, marginLeft: 14 }}>
+
+              <Text style={styles.motorStatusTitle}>
+                Motor Status
+              </Text>
+
+              <View style={styles.statusRow}>
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor:
+                        currentState === 'ON'
+                          ? '#10B981'
+                          : '#9CA3AF',
+                    },
+                  ]}
+                />
+
+                <Text style={styles.statusReady}>
+                  {currentState === 'ON'
+                    ? 'Running'
+                    : currentState === 'OFF'
+                      ? 'Ready'
+                      : 'Unknown'}
+                </Text>
+              </View>
+
+            </View>
+
+            <View
+              style={[
+                styles.offBadge,
+                currentState === 'ON' && {
+                  backgroundColor: '#D1FAE5',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.offText,
+                  currentState === 'ON' && {
+                    color: '#059669',
+                  },
+                ]}
+              >
+                {currentState ?? 'UNKNOWN'}
+              </Text>
+            </View>
+
           </View>
         </View>
 
@@ -242,204 +591,131 @@ export default function StepperMotorScreen() {
         </View> */}
 
         {/* MANUAL CONTROL */}
-<View style={styles.card}>
-
-  <Text style={styles.sectionTitle}>
-    Manual Control
-  </Text>
-
-  {/* Voltage Input */}
-  <View style={styles.inputContainer}>
-    <Text style={styles.inputLabel}>
-      Voltage (V)
-    </Text>
-
-    <TextInput
-      style={styles.input}
-      placeholder="Enter voltage"
-      placeholderTextColor="#9CA3AF"
-      keyboardType="decimal-pad"
-      value={voltage}
-      onChangeText={setVoltage}
-    />
-  </View>
-
-  {/* Duration Input */}
-  <View style={styles.inputContainer}>
-    <Text style={styles.inputLabel}>
-      Duration
-    </Text>
-
-    <View style={styles.durationContainer}>
-
-      {/* Minutes */}
-      <View style={styles.durationField}>
-        <TextInput
-          style={styles.input}
-          placeholder="00"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-          value={minutes}
-          onChangeText={setMinutes}
-        />
-
-        <Text style={styles.unitText}>
-          Min
-        </Text>
-      </View>
-
-      {/* Seconds */}
-      <View style={styles.durationField}>
-        <TextInput
-          style={styles.input}
-          placeholder="00"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-          value={seconds}
-          onChangeText={setSeconds}
-          maxLength={2}
-        />
-
-        <Text style={styles.unitText}>
-          Sec
-        </Text>
-      </View>
-
-    </View>
-  </View>
-
-  {/* START and STOP Buttons */}
-  <View style={styles.controlButtons}>
-
-    <TouchableOpacity
-      style={styles.startBtn}
-      onPress={handleStartMotor}
-    >
-      <MaterialCommunityIcons
-        name="power"
-        size={20}
-        color="#fff"
-      />
-
-      <Text style={styles.startText}>
-        START MOTOR
-      </Text>
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      style={styles.stopBtn}
-      onPress={handleStopMotor}
-    >
-      <MaterialCommunityIcons
-        name="stop-circle-outline"
-        size={20}
-        color="#EF4444"
-      />
-
-      <Text style={styles.stopText}>
-        STOP MOTOR
-      </Text>
-    </TouchableOpacity>
-
-  </View>
-
-</View>
-
-        {/* OPERATING SCHEDULE */}
         <View style={styles.card}>
 
           <Text style={styles.sectionTitle}>
-            {motorRunning
-              ? 'Motor Running'
-              : motorEndTime
-                ? 'Motor Stopped'
-                : 'Operating Schedule'}
+            Manual Control
           </Text>
 
-          <Text style={styles.sectionDesc}>
-            {motorRunning
-              ? 'Motor operation details'
-              : motorEndTime
-                ? 'Motor operation details'
-                : 'Set the motor operation window'}
-          </Text>
+          {/* Voltage Input */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>
+              Voltage (V)
+            </Text>
 
-          {/* MOTOR RUNNING */}
-          {motorRunning && (
-            <View style={styles.scheduleRow}>
-              <View style={styles.scheduleLeft}>
-                <MaterialCommunityIcons
-                  name="clock-outline"
-                  size={20}
-                  color="#3B82F6"
+            <TextInput
+              style={styles.input}
+              placeholder="Enter voltage"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="decimal-pad"
+              value={voltage}
+              onChangeText={setVoltage}
+            />
+          </View>
+
+          {/* Duration Input */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>
+              Duration
+            </Text>
+
+            <View style={styles.durationContainer}>
+
+              {/* Minutes */}
+              <View style={styles.durationField}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="00"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  value={minutes}
+                  onChangeText={setMinutes}
                 />
-                <Text style={styles.scheduleLabel}>
-                  Start Time
+
+                <Text style={styles.unitText}>
+                  Min
                 </Text>
               </View>
 
-              <View style={styles.timeBox}>
-                <Text style={styles.timeText}>
-                  {motorStartTime || '--:--'}
+              {/* Seconds */}
+              <View style={styles.durationField}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="00"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  value={seconds}
+                  onChangeText={setSeconds}
+                  maxLength={2}
+                />
+
+                <Text style={styles.unitText}>
+                  Sec
                 </Text>
               </View>
+
             </View>
-          )}
+          </View>
 
-          {/* MOTOR STOPPED */}
-          {!motorRunning && motorEndTime && (
-            <>
-              {/* End Time */}
+          {/* START and STOP Buttons */}
+          {/* START and STOP Buttons */}
+          <View style={styles.controlButtons}>
+
+            {/* START MOTOR */}
+            <TouchableOpacity
+              style={styles.startBtn}
+              onPress={handleStartMotor}
+            >
+              <MaterialCommunityIcons
+                name="power"
+                size={20}
+                color="#fff"
+              />
+
+              <Text style={styles.startText}>
+                START MOTOR
+              </Text>
+            </TouchableOpacity>
+
+            {/* STOP MOTOR */}
+            <TouchableOpacity
+              style={styles.stopBtn}
+              onPress={handleStopMotor}
+            >
+              <MaterialCommunityIcons
+                name="stop-circle-outline"
+                size={20}
+                color="#EF4444"
+              />
+
+              <Text style={styles.stopText}>
+                STOP MOTOR
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+
+        </View>
+
+        {/* OPERATING SCHEDULE */}
+
+        {(motorStartTime || motorEndTime) && (
+
+          <View style={styles.card}>
+
+            <Text style={styles.sectionTitle}>
+              {motorRunning ? 'Motor Running' : 'Motor Stopped'}
+            </Text>
+
+            <Text style={styles.sectionDesc}>
+              Motor operation details
+            </Text>
+
+            {/* After START MOTOR */}
+            {motorRunning && motorStartTime && (
+
               <View style={styles.scheduleRow}>
-                <View style={styles.scheduleLeft}>
-                  <MaterialCommunityIcons
-                    name="clock-outline"
-                    size={20}
-                    color="#3B82F6"
-                  />
 
-                  <Text style={styles.scheduleLabel}>
-                    End Time
-                  </Text>
-                </View>
-
-                <View style={styles.timeBox}>
-                  <Text style={styles.timeText}>
-                    {motorEndTime}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Running Time */}
-              <View style={styles.scheduleRow}>
-                <View style={styles.scheduleLeft}>
-                  <MaterialCommunityIcons
-                    name="timer-outline"
-                    size={20}
-                    color="#3B82F6"
-                  />
-
-                  <Text style={styles.scheduleLabel}>
-                    Running Time
-                  </Text>
-                </View>
-
-                <View style={styles.timeBox}>
-                  <Text style={styles.timeText}>
-                    {motorDuration !== null
-                      ? `${motorDuration} sec`
-                      : '--'}
-                  </Text>
-                </View>
-              </View>
-            </>
-          )}
-
-          {/* INITIAL OFF STATE */}
-          {!motorRunning && !motorEndTime && (
-            <>
-              {/* Start Time */}
-              <View style={styles.scheduleRow}>
                 <View style={styles.scheduleLeft}>
                   <MaterialCommunityIcons
                     name="clock-outline"
@@ -454,98 +730,74 @@ export default function StepperMotorScreen() {
 
                 <View style={styles.timeBox}>
                   <Text style={styles.timeText}>
-                    --:--
+                    {motorStartTime}
                   </Text>
                 </View>
+
               </View>
 
-              {/* End Time */}
-              <View style={styles.scheduleRow}>
-                <View style={styles.scheduleLeft}>
-                  <MaterialCommunityIcons
-                    name="clock-outline"
-                    size={20}
-                    color="#3B82F6"
-                  />
+            )}
 
-                  <Text style={styles.scheduleLabel}>
-                    End Time
-                  </Text>
+            {/* After STOP MOTOR */}
+            {!motorRunning && motorEndTime && (
+
+              <>
+
+                {/* End Time */}
+                <View style={styles.scheduleRow}>
+
+                  <View style={styles.scheduleLeft}>
+                    <MaterialCommunityIcons
+                      name="clock-outline"
+                      size={20}
+                      color="#3B82F6"
+                    />
+
+                    <Text style={styles.scheduleLabel}>
+                      End Time
+                    </Text>
+                  </View>
+
+                  <View style={styles.timeBox}>
+                    <Text style={styles.timeText}>
+                      {motorEndTime}
+                    </Text>
+                  </View>
+
                 </View>
 
-                <View style={styles.timeBox}>
-                  <Text style={styles.timeText}>
-                    06:15 PM
-                  </Text>
-                </View>
-              </View>
+                {/* Running Time */}
+                <View style={styles.scheduleRow}>
 
-              {/* Running Time */}
-              <View style={styles.scheduleRow}>
-                <View style={styles.scheduleLeft}>
-                  <MaterialCommunityIcons
-                    name="clock-outline"
-                    size={20}
-                    color="#3B82F6"
-                  />
+                  <View style={styles.scheduleLeft}>
+                    <MaterialCommunityIcons
+                      name="timer-outline"
+                      size={20}
+                      color="#3B82F6"
+                    />
 
-                  <Text style={styles.scheduleLabel}>
-                    Running Time
-                  </Text>
-                </View>
+                    <Text style={styles.scheduleLabel}>
+                      Running Time
+                    </Text>
+                  </View>
 
-                <View style={styles.timeBox}>
-                  <Text style={styles.timeText}>
-                    10 hr
-                  </Text>
-                </View>
-              </View>
+                  <View style={styles.timeBox}>
+                    <Text style={styles.timeText}>
+                      {motorDuration !== null
+                        ? `${Math.floor(motorDuration / 60)} min ${motorDuration % 60} sec`
+                        : '--'}
+                    </Text>
+                  </View>
 
-              {/* Set RPM */}
-              {/* <View style={styles.scheduleRow}>
-                <View style={styles.scheduleLeft}>
-                  <MaterialCommunityIcons
-                    name="speedometer"
-                    size={20}
-                    color="#3B82F6"
-                  />
-
-                  <Text style={styles.scheduleLabel}>
-                    Set RPM
-                  </Text>
                 </View>
 
-                <View style={styles.rpmControl}>
-                  <TouchableOpacity
-                    style={styles.rpmBtn}
-                    onPress={decreaseRpm}
-                  >
-                    <Text style={styles.rpmBtnText}>−</Text>
-                  </TouchableOpacity>
+              </>
 
-                  <Text style={styles.rpmValue}>
-                    {rpm} RPM
-                  </Text>
+            )}
 
-                  <TouchableOpacity
-                    style={styles.rpmBtn}
-                    onPress={increaseRpm}
-                  >
-                    <Text style={styles.rpmBtnText}>+</Text>
-                  </TouchableOpacity>
-                </View>
-              </View> */}
+          </View>
 
-              {/* Save Schedule */}
-              {/* <TouchableOpacity style={styles.saveBtn}>
-                <Text style={styles.saveText}>
-                  SAVE SCHEDULE
-                </Text>
-              </TouchableOpacity> */}
-            </>
-          )}
-
-        </View>
+        )}
 
         {/* OPERATION LOG */}
         <View style={styles.card}>
@@ -828,44 +1080,44 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   inputContainer: {
-  marginTop: 16,
-  marginBottom: 8,
-},
+    marginTop: 16,
+    marginBottom: 8,
+  },
 
-inputLabel: {
-  fontSize: 14,
-  fontWeight: '600',
-  color: '#374151',
-  marginBottom: 8,
-},
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 8,
+  },
 
-input: {
-  flex: 1,
-  borderWidth: 1,
-  borderColor: '#D1D5DB',
-  borderRadius: 8,
-  paddingHorizontal: 12,
-  paddingVertical: 12,
-  fontSize: 15,
-  color: '#111827',
-  backgroundColor: '#FFFFFF',
-},
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#111827',
+    backgroundColor: '#FFFFFF',
+  },
 
-durationContainer: {
-  flexDirection: 'row',
-  gap: 12,
-},
+  durationContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
 
-durationField: {
-  flex: 1,
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 8,
-},
+  durationField: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
 
-unitText: {
-  fontSize: 14,
-  fontWeight: '500',
-  color: '#6B7280',
-},
+  unitText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6B7280',
+  },
 });
