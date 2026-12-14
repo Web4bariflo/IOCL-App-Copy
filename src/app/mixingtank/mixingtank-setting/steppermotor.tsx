@@ -21,6 +21,9 @@ export default function StepperMotorScreen() {
   const [motorEndTime, setMotorEndTime] = useState<string | null>(null);
   const [motorLogs, setMotorLogs] = useState<any[]>([]);
   const [motorDuration, setMotorDuration] = useState<number | null>(null);
+  const [voltage, setVoltage] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [seconds, setSeconds] = useState('');
   // const [rpm, setRpm] = useState(120);
 
   // const increaseRpm = () => setRpm(prev => prev + 10);
@@ -217,7 +220,7 @@ export default function StepperMotorScreen() {
         </View>
 
         {/* MANUAL CONTROL */}
-        <View style={styles.card}>
+        {/* <View style={styles.card}>
           <Text style={styles.sectionTitle}>Manual Control</Text>
 
           <View style={styles.controlButtons}>
@@ -236,7 +239,111 @@ export default function StepperMotorScreen() {
               <Text style={styles.stopText}>STOP MOTOR</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </View> */}
+
+        {/* MANUAL CONTROL */}
+<View style={styles.card}>
+
+  <Text style={styles.sectionTitle}>
+    Manual Control
+  </Text>
+
+  {/* Voltage Input */}
+  <View style={styles.inputContainer}>
+    <Text style={styles.inputLabel}>
+      Voltage (V)
+    </Text>
+
+    <TextInput
+      style={styles.input}
+      placeholder="Enter voltage"
+      placeholderTextColor="#9CA3AF"
+      keyboardType="decimal-pad"
+      value={voltage}
+      onChangeText={setVoltage}
+    />
+  </View>
+
+  {/* Duration Input */}
+  <View style={styles.inputContainer}>
+    <Text style={styles.inputLabel}>
+      Duration
+    </Text>
+
+    <View style={styles.durationContainer}>
+
+      {/* Minutes */}
+      <View style={styles.durationField}>
+        <TextInput
+          style={styles.input}
+          placeholder="00"
+          placeholderTextColor="#9CA3AF"
+          keyboardType="number-pad"
+          value={minutes}
+          onChangeText={setMinutes}
+        />
+
+        <Text style={styles.unitText}>
+          Min
+        </Text>
+      </View>
+
+      {/* Seconds */}
+      <View style={styles.durationField}>
+        <TextInput
+          style={styles.input}
+          placeholder="00"
+          placeholderTextColor="#9CA3AF"
+          keyboardType="number-pad"
+          value={seconds}
+          onChangeText={setSeconds}
+          maxLength={2}
+        />
+
+        <Text style={styles.unitText}>
+          Sec
+        </Text>
+      </View>
+
+    </View>
+  </View>
+
+  {/* START and STOP Buttons */}
+  <View style={styles.controlButtons}>
+
+    <TouchableOpacity
+      style={styles.startBtn}
+      onPress={handleStartMotor}
+    >
+      <MaterialCommunityIcons
+        name="power"
+        size={20}
+        color="#fff"
+      />
+
+      <Text style={styles.startText}>
+        START MOTOR
+      </Text>
+    </TouchableOpacity>
+
+    <TouchableOpacity
+      style={styles.stopBtn}
+      onPress={handleStopMotor}
+    >
+      <MaterialCommunityIcons
+        name="stop-circle-outline"
+        size={20}
+        color="#EF4444"
+      />
+
+      <Text style={styles.stopText}>
+        STOP MOTOR
+      </Text>
+    </TouchableOpacity>
+
+  </View>
+
+</View>
 
         {/* OPERATING SCHEDULE */}
         <View style={styles.card}>
@@ -720,4 +827,45 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
   },
+  inputContainer: {
+  marginTop: 16,
+  marginBottom: 8,
+},
+
+inputLabel: {
+  fontSize: 14,
+  fontWeight: '600',
+  color: '#374151',
+  marginBottom: 8,
+},
+
+input: {
+  flex: 1,
+  borderWidth: 1,
+  borderColor: '#D1D5DB',
+  borderRadius: 8,
+  paddingHorizontal: 12,
+  paddingVertical: 12,
+  fontSize: 15,
+  color: '#111827',
+  backgroundColor: '#FFFFFF',
+},
+
+durationContainer: {
+  flexDirection: 'row',
+  gap: 12,
+},
+
+durationField: {
+  flex: 1,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+},
+
+unitText: {
+  fontSize: 14,
+  fontWeight: '500',
+  color: '#6B7280',
+},
 });

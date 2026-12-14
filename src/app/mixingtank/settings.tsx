@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getStageEquipments ,mergeStageDuration} from '../../api/mixingTankApi'
+import { getStageEquipments, mergeStageDuration } from '../../api/mixingTankApi'
 
 export default function SettingsScreen() {
   // const [operatingMode, setOperatingMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
@@ -14,10 +14,10 @@ export default function SettingsScreen() {
   const [equipments, setEquipments] = useState<any[]>([]);
   const [loadingEquipments, setLoadingEquipments] = useState(true);
 
-   const [merging, setMerging] = useState(false);
+  const [merging, setMerging] = useState(false);
 
 
-   const handleMerge = async () => {
+  const handleMerge = async () => {
     try {
       setMerging(true);
 
@@ -77,16 +77,108 @@ export default function SettingsScreen() {
     fetchMixingTankEquipments();
   }, []);
 
+  // const fetchMixingTankEquipments = async () => {
+  //   try {
+  //     const stageId = await AsyncStorage.getItem('mixingTankStageId');
+
+  //     if (!stageId) {
+  //       console.log('Mixing Tank stage ID not found');
+  //       return;
+  //     }
+
+  //     console.log('Fetching Mixing Tank equipments for stage:', stageId);
+
+  //     const response = await getStageEquipments(Number(stageId));
+
+  //     console.log('Mixing Tank Equipments:', response);
+
+  //     if (response.success) {
+  //       const equipmentTypes = response.data.equipment_types;
+
+  //       // Store complete equipment type data
+  //       setEquipments(equipmentTypes);
+
+  //       // Store equipment IDs in AsyncStorage
+  //       for (const item of equipmentTypes) {
+  //         const typeName = item.equipment_type.name;
+  //         const equipmentList = item.equipments;
+
+  //         console.log(`${typeName}:`, equipmentList);
+
+  //         for (const equipment of equipmentList) {
+  //           console.log(
+  //             `Equipment: ${equipment.name}, ID: ${equipment.id}`
+  //           );
+  //         }
+  //       }
+
+  //       // Store specific equipment IDs
+  //       const inletPumpIds =
+  //         equipmentTypes
+  //           .find(
+  //             (item: any) =>
+  //               item.equipment_type.name === 'Inlet Pump 1'
+  //           )
+  //           ?.equipments.map((equipment: any) => equipment.id) || [];
+
+  //       const contactorSensorIds =
+  //         equipmentTypes
+  //           .find(
+  //             (item: any) =>
+  //               item.equipment_type.name === 'Contactor Sensors'
+  //           )
+  //           ?.equipments.map((equipment: any) => equipment.id) || [];
+
+  //       const solenoidValveIds =
+  //         equipmentTypes
+  //           .find(
+  //             (item: any) =>
+  //               item.equipment_type.name === 'Solenoid Valves'
+  //           )
+  //           ?.equipments.map((equipment: any) => equipment.id) || [];
+
+  //       const motorIds =
+  //         equipmentTypes
+  //           .find(
+  //             (item: any) =>
+  //               item.equipment_type.name === 'Motor'
+  //           )
+  //           ?.equipments.map((equipment: any) => equipment.id) || [];
+
+  //       await AsyncStorage.multiSet([
+  //         ['mixingTankInletPumpIds', JSON.stringify(inletPumpIds)],
+  //         ['mixingTankContactorSensorIds', JSON.stringify(contactorSensorIds)],
+  //         ['mixingTankSolenoidValveIds', JSON.stringify(solenoidValveIds)],
+  //         ['mixingTankMotorIds', JSON.stringify(motorIds)],
+  //       ]);
+
+  //       console.log('Inlet Pump IDs:', inletPumpIds);
+  //       console.log('Contactor Sensor IDs:', contactorSensorIds);
+  //       console.log('Solenoid Valve IDs:', solenoidValveIds);
+  //       console.log('Motor IDs:', motorIds);
+  //     }
+  //   } catch (error) {
+  //     console.error(
+  //       'Failed to fetch Mixing Tank equipments:',
+  //       error
+  //     );
+  //   } finally {
+  //     setLoadingEquipments(false);
+  //   }
+  // };
+
   const fetchMixingTankEquipments = async () => {
     try {
-      const stageId = await AsyncStorage.getItem('mixingTankStageId');
+      const stageId = await AsyncStorage.getItem(
+        'mixingTankStageId'
+      );
 
       if (!stageId) {
         console.log('Mixing Tank stage ID not found');
         return;
       }
 
-      console.log('Fetching Mixing Tank equipments for stage:', stageId);
+      console.log('Mixing Tank Stage ID:', stageId);
 
       const response = await getStageEquipments(Number(stageId));
 
@@ -95,40 +187,10 @@ export default function SettingsScreen() {
       if (response.success) {
         const equipmentTypes = response.data.equipment_types;
 
-        // Store complete equipment type data
+        // Store equipment data for displaying counts
         setEquipments(equipmentTypes);
 
-        // Store equipment IDs in AsyncStorage
-        for (const item of equipmentTypes) {
-          const typeName = item.equipment_type.name;
-          const equipmentList = item.equipments;
-
-          console.log(`${typeName}:`, equipmentList);
-
-          for (const equipment of equipmentList) {
-            console.log(
-              `Equipment: ${equipment.name}, ID: ${equipment.id}`
-            );
-          }
-        }
-
-        // Store specific equipment IDs
-        const inletPumpIds =
-          equipmentTypes
-            .find(
-              (item: any) =>
-                item.equipment_type.name === 'Inlet Pump 1'
-            )
-            ?.equipments.map((equipment: any) => equipment.id) || [];
-
-        const contactorSensorIds =
-          equipmentTypes
-            .find(
-              (item: any) =>
-                item.equipment_type.name === 'Contactor Sensors'
-            )
-            ?.equipments.map((equipment: any) => equipment.id) || [];
-
+        // Solenoid Valve IDs
         const solenoidValveIds =
           equipmentTypes
             .find(
@@ -137,6 +199,34 @@ export default function SettingsScreen() {
             )
             ?.equipments.map((equipment: any) => equipment.id) || [];
 
+        // Inlet Pump IDs
+        const inletPumpIds =
+          equipmentTypes
+            .find(
+              (item: any) =>
+                item.equipment_type.name === 'Inlet Pump'
+            )
+            ?.equipments.map((equipment: any) => equipment.id) || [];
+
+        // Level Sensor IDs
+        const levelSensorIds =
+          equipmentTypes
+            .find(
+              (item: any) =>
+                item.equipment_type.name === 'Level Sensor'
+            )
+            ?.equipments.map((equipment: any) => equipment.id) || [];
+
+        // Flow Sensor IDs
+        const flowSensorIds =
+          equipmentTypes
+            .find(
+              (item: any) =>
+                item.equipment_type.name === 'Flow Sensor'
+            )
+            ?.equipments.map((equipment: any) => equipment.id) || [];
+
+        // Motor IDs
         const motorIds =
           equipmentTypes
             .find(
@@ -145,16 +235,34 @@ export default function SettingsScreen() {
             )
             ?.equipments.map((equipment: any) => equipment.id) || [];
 
+        // Store all equipment IDs in AsyncStorage
         await AsyncStorage.multiSet([
-          ['mixingTankInletPumpIds', JSON.stringify(inletPumpIds)],
-          ['mixingTankContactorSensorIds', JSON.stringify(contactorSensorIds)],
-          ['mixingTankSolenoidValveIds', JSON.stringify(solenoidValveIds)],
-          ['mixingTankMotorIds', JSON.stringify(motorIds)],
+          [
+            'mixingTankSolenoidValveIds',
+            JSON.stringify(solenoidValveIds),
+          ],
+          [
+            'mixingTankInletPumpIds',
+            JSON.stringify(inletPumpIds),
+          ],
+          [
+            'mixingTankLevelSensorIds',
+            JSON.stringify(levelSensorIds),
+          ],
+          [
+            'mixingTankFlowSensorIds',
+            JSON.stringify(flowSensorIds),
+          ],
+          [
+            'mixingTankMotorIds',
+            JSON.stringify(motorIds),
+          ],
         ]);
 
-        console.log('Inlet Pump IDs:', inletPumpIds);
-        console.log('Contactor Sensor IDs:', contactorSensorIds);
         console.log('Solenoid Valve IDs:', solenoidValveIds);
+        console.log('Inlet Pump IDs:', inletPumpIds);
+        console.log('Level Sensor IDs:', levelSensorIds);
+        console.log('Flow Sensor IDs:', flowSensorIds);
         console.log('Motor IDs:', motorIds);
       }
     } catch (error) {
@@ -167,16 +275,36 @@ export default function SettingsScreen() {
     }
   };
 
-  const inletPumpData = equipments.find(
-    (item) => item.equipment_type.name === 'Inlet Pump 1'
-  );
+  // const inletPumpData = equipments.find(
+  //   (item) => item.equipment_type.name === 'Inlet Pump 1'
+  // );
 
-  const contactorSensorData = equipments.find(
-    (item) => item.equipment_type.name === 'Contactor Sensors'
-  );
+  // const contactorSensorData = equipments.find(
+  //   (item) => item.equipment_type.name === 'Contactor Sensors'
+  // );
+
+  // const solenoidValveData = equipments.find(
+  //   (item) => item.equipment_type.name === 'Solenoid Valves'
+  // );
+
+  // const motorData = equipments.find(
+  //   (item) => item.equipment_type.name === 'Motor'
+  // );
 
   const solenoidValveData = equipments.find(
     (item) => item.equipment_type.name === 'Solenoid Valves'
+  );
+
+  const inletPumpData = equipments.find(
+    (item) => item.equipment_type.name === 'Inlet Pump'
+  );
+
+  const levelSensorData = equipments.find(
+    (item) => item.equipment_type.name === 'Level Sensor'
+  );
+
+  const flowSensorData = equipments.find(
+    (item) => item.equipment_type.name === 'Flow Sensor'
   );
 
   const motorData = equipments.find(
@@ -199,30 +327,30 @@ export default function SettingsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
 
-         {/* ================= MERGE ================= */}
-      
-              <TouchableOpacity
-                style={[
-                  styles.mergeButton,
-                  merging &&
-                    styles.mergeButtonDisabled,
-                ]}
-                onPress={handleMerge}
-                disabled={merging}
-                activeOpacity={0.8}
-              >
-                <MaterialCommunityIcons
-                  name="merge"
-                  size={22}
-                  color="#FFFFFF"
-                />
-      
-                <Text style={styles.mergeButtonText}>
-                  {merging
-                    ? 'MERGING...'
-                    : 'MERGE'}
-                </Text>
-              </TouchableOpacity>
+        {/* ================= MERGE ================= */}
+
+        <TouchableOpacity
+          style={[
+            styles.mergeButton,
+            merging &&
+            styles.mergeButtonDisabled,
+          ]}
+          onPress={handleMerge}
+          disabled={merging}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons
+            name="merge"
+            size={22}
+            color="#FFFFFF"
+          />
+
+          <Text style={styles.mergeButtonText}>
+            {merging
+              ? 'MERGING...'
+              : 'MERGE'}
+          </Text>
+        </TouchableOpacity>
 
         {/* General */}
         <Text style={styles.sectionTitle}>GENERAL</Text>
@@ -291,7 +419,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Devices */}
-        <Text style={styles.sectionTitle}>DEVICES</Text>
+        {/* <Text style={styles.sectionTitle}>DEVICES</Text>
         <View style={styles.card}>
           <TouchableOpacity
             style={styles.deviceRow}
@@ -370,6 +498,172 @@ export default function SettingsScreen() {
             </View>
             <MaterialCommunityIcons name="chevron-right" size={24} color="#111827" />
           </TouchableOpacity>
+        </View> */}
+
+        {/* Devices */}
+        <Text style={styles.sectionTitle}>DEVICES</Text>
+
+        <View style={styles.card}>
+
+          {/* Solenoid Valves */}
+          <TouchableOpacity
+            style={styles.deviceRow}
+            onPress={() =>
+              router.push('/mixingtank/mixingtank-setting/solenoid')
+            }
+          >
+            <Image
+              source={require('@/assets/images/solenoid.png')}
+              style={[styles.deviceIcon, { width: 24, height: 24 }]}
+              resizeMode="contain"
+            />
+
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>
+                {solenoidValveData?.equipment_type.name || 'Solenoid Valves'}
+              </Text>
+
+              <Text style={styles.settingSubtitle}>
+                {solenoidValveData?.count ?? 0} Valves
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          {/* Inlet Pump */}
+          <TouchableOpacity
+            style={styles.deviceRow}
+            onPress={() =>
+              router.push('/mixingtank/mixingtank-setting/inletpump')
+            }
+          >
+            <Image
+              source={require('@/assets/images/inletpump.png')}
+              style={[styles.deviceIcon, { width: 24, height: 24 }]}
+              resizeMode="contain"
+            />
+
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>
+                {inletPumpData?.equipment_type.name || 'Inlet Pump'}
+              </Text>
+
+              <Text style={styles.settingSubtitle}>
+                {inletPumpData?.count ?? 0} Pumps
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          {/* Level Sensor */}
+          <TouchableOpacity
+            style={styles.deviceRow}
+            onPress={() =>
+              router.push('/mixingtank/mixingtank-setting/contactorsensor')
+            }
+          >
+            <Image
+              source={require('@/assets/images/contactor.png')}
+              style={[styles.deviceIcon, { width: 24, height: 24 }]}
+              resizeMode="contain"
+            />
+
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>
+                {levelSensorData?.equipment_type.name || 'Level Sensor'}
+              </Text>
+
+              <Text style={styles.settingSubtitle}>
+                {levelSensorData?.count ?? 0} Sensors
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          
+          {/* Flow Sensor */}
+          <TouchableOpacity
+            style={styles.deviceRow}
+            onPress={() =>
+              router.push('/mixingtank/mixingtank-setting/flowsensor')
+            }
+          >
+            <Image
+              source={require('@/assets/images/flow-sensor.png')}
+              style={[styles.deviceIcon, { width: 24, height: 24 }]}
+              resizeMode="contain"
+            />
+
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>
+                {flowSensorData?.equipment_type.name || 'Flow Sensor'}
+              </Text>
+
+              <Text style={styles.settingSubtitle}>
+                {flowSensorData?.count ?? 0} Sensors
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          {/* Stepper Motor */}
+          <TouchableOpacity
+            style={styles.deviceRow}
+            onPress={() =>
+              router.push('/mixingtank/mixingtank-setting/steppermotor')
+            }
+          >
+            <Image
+              source={require('@/assets/images/StepperMotor.png')}
+              style={[styles.deviceIcon, { width: 24, height: 24 }]}
+              resizeMode="contain"
+            />
+
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>
+                {motorData?.equipment_type.name || 'Motor'}
+              </Text>
+
+              <Text style={styles.settingSubtitle}>
+                {motorData?.count ?? 0} Motors
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
+
         </View>
 
         {/* Alerts & Notifications */}

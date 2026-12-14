@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Switch, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -7,14 +7,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { turnOnMotor, turnOffMotor, getEquipmentManualLogs } from '../../../api/mixingTankApi';
 
 export default function InletPumpScreen() {
-  const [activeTab, setActiveTab] = useState<
-    'PUMP 1' | 'PUMP 2' | 'PUMP 3'
-  >('PUMP 1');
-
-  const [pumpIds, setPumpIds] = useState<number[]>([]);
+  const [pumpId, setPumpId] = useState<number | null>(null);
   const [stageId, setStageId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [isPumpControlEnabled, setIsPumpControlEnabled] = useState(false);
 
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [endedAt, setEndedAt] = useState<string | null>(null);
@@ -36,14 +33,18 @@ export default function InletPumpScreen() {
         );
 
         if (storedPumpIds) {
-          setPumpIds(JSON.parse(storedPumpIds));
+          const pumpIds = JSON.parse(storedPumpIds);
+
+          // Get the single Inlet Pump ID
+          setPumpId(pumpIds[0] ?? null);
+
+          console.log('Mixing Tank Inlet Pump ID:', pumpIds[0]);
         }
 
         if (storedStageId) {
           setStageId(Number(storedStageId));
         }
 
-        console.log('Inlet Pump IDs:', storedPumpIds);
         console.log('Mixing Tank Stage ID:', storedStageId);
 
       } catch (error) {
@@ -54,27 +55,11 @@ export default function InletPumpScreen() {
     loadData();
   }, []);
 
-  const getSelectedPumpId = () => {
-    if (activeTab === 'PUMP 1') {
-      return pumpIds[0];
-    }
 
-    if (activeTab === 'PUMP 2') {
-      return pumpIds[1];
-    }
-
-    return pumpIds[2];
-  };
 
   const loadManualLogs = async () => {
     try {
-      if (stageId === null) {
-        return;
-      }
-
-      const pumpId = getSelectedPumpId();
-
-      if (!pumpId) {
+      if (stageId === null || pumpId === null) {
         return;
       }
 
@@ -102,10 +87,10 @@ export default function InletPumpScreen() {
   };
 
   useEffect(() => {
-    if (stageId !== null && pumpIds.length > 0) {
+    if (stageId !== null && pumpId !== null) {
       loadManualLogs();
     }
-  }, [stageId, pumpIds, activeTab]);
+  }, [stageId, pumpId]);
 
   const handleStartPump = async () => {
     try {
@@ -114,16 +99,13 @@ export default function InletPumpScreen() {
         return;
       }
 
-      const pumpId = getSelectedPumpId();
-
-      if (!pumpId) {
-        console.log('Selected pump ID not found');
+      if (pumpId === null) {
+        console.log('Mixing Tank Inlet Pump ID not found');
         return;
       }
 
       setLoading(true);
 
-      console.log('Selected Pump:', activeTab);
       console.log('Pump ID:', pumpId);
       console.log('Stage ID:', stageId);
 
@@ -134,16 +116,30 @@ export default function InletPumpScreen() {
 
       console.log('Pump ON Response:', response);
 
-      if (response.success) {
+      // if (response.success) {
+      //   setStartedAt(response.data.started_at);
+
+      //   // Clear previous OFF information
+      //   setEndedAt(null);
+      //   setDurationSeconds(null);
+
+      //   setPumpState('ON');
+
+      //   await loadManualLogs();
+      // }
+
+      if (
+        response.success &&
+        response.data.current_state === 'ON'
+      ) {
+        setPumpState(response.data.current_state);
+
         setStartedAt(response.data.started_at);
 
-        // Clear previous OFF information
         setEndedAt(null);
         setDurationSeconds(null);
 
-        setPumpState('ON');
         await loadManualLogs();
-
       }
 
     } catch (error) {
@@ -160,16 +156,13 @@ export default function InletPumpScreen() {
         return;
       }
 
-      const pumpId = getSelectedPumpId();
-
-      if (!pumpId) {
-        console.log('Selected pump ID not found');
+      if (pumpId === null) {
+        console.log('Mixing Tank Inlet Pump ID not found');
         return;
       }
 
       setLoading(true);
 
-      console.log('Selected Pump:', activeTab);
       console.log('Pump ID:', pumpId);
       console.log('Stage ID:', stageId);
 
@@ -180,10 +173,24 @@ export default function InletPumpScreen() {
 
       console.log('Pump OFF Response:', response);
 
-      if (response.success) {
+      // if (response.success) {
+      //   setEndedAt(response.data.ended_at);
+      //   setDurationSeconds(response.data.duration_seconds);
+
+      //   setPumpState('OFF');
+
+      //   await loadManualLogs();
+      // }
+
+      if (
+        response.success &&
+        response.data.current_state === 'OFF'
+      ) {
+        setPumpState(response.data.current_state);
+
         setEndedAt(response.data.ended_at);
         setDurationSeconds(response.data.duration_seconds);
-        setPumpState('OFF');
+
         await loadManualLogs();
       }
 
@@ -197,7 +204,7 @@ export default function InletPumpScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      {/* <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.navigate('/mixingtank/settings')}>
           <MaterialCommunityIcons name="arrow-left" size={24} color="#1E3A8A" />
         </TouchableOpacity>
@@ -211,40 +218,101 @@ export default function InletPumpScreen() {
         </View>
         <View style={styles.backButton} />
       </View>
+      <View style={styles.headerBorder} /> */}
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.navigate('/mixingtank/settings')}
+        >
+          <MaterialCommunityIcons
+            name="arrow-left"
+            size={24}
+            color="#1E3A8A"
+          />
+        </TouchableOpacity>
+
+        <View style={styles.headerTitleContainer}>
+          <Text style={styles.headerTitle}>
+            Inlet Pump
+          </Text>
+
+          <Text style={styles.cardTitle}>
+            Inlet Pump Manual Control
+          </Text>
+        </View>
+
+        <View style={styles.backButton} />
+      </View>
+
       <View style={styles.headerBorder} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
 
         {/* Pump Status Card */}
+        {/* Pump Status Card */}
         <View style={styles.card}>
           <View style={styles.statusCardContent}>
+
             <Image
               source={require('@/assets/images/inletpump.png')}
               style={styles.pumpLargeIcon}
               resizeMode="contain"
             />
-            <View style={styles.statusTextContainer}>
-              <Text style={styles.statusTitle}>Pump Status</Text>
-              <View style={styles.statusRow}>
-                <View style={styles.statusDotGreen} />
-                <Text style={styles.statusTextGreen}>Ready</Text>
-              </View>
-              <Text style={styles.statusSubtitle}>PLC connection active</Text>
-            </View>
-            {/* <View style={styles.offBadge}>
-              <Text style={styles.offBadgeText}>OFF</Text>
-            </View> */}
 
-            <View style={styles.offBadge}>
-              <Text style={styles.offBadgeText}>
+            <View style={styles.statusTextContainer}>
+
+              <Text style={styles.statusTitle}>
+                Pump Status
+              </Text>
+
+              <View style={styles.statusRow}>
+
+                <View
+                  style={[
+                    styles.statusDotGreen,
+                    pumpState === 'OFF' && styles.statusDotOff,
+                  ]}
+                />
+
+                <Text
+                  style={[
+                    styles.statusTextGreen,
+                    pumpState === 'OFF' && styles.statusTextOff,
+                  ]}
+                >
+                  {pumpState === 'ON' ? 'Running' : 'Ready'}
+                </Text>
+
+              </View>
+
+              <Text style={styles.statusSubtitle}>
+                PLC connection active
+              </Text>
+
+            </View>
+
+            <View
+              style={[
+                styles.offBadge,
+                pumpState === 'ON' && styles.onBadge,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.offBadgeText,
+                  pumpState === 'ON' && styles.onBadgeText,
+                ]}
+              >
                 {pumpState}
               </Text>
             </View>
+
           </View>
         </View>
 
         {/* Pump Tabs */}
-        <View style={styles.tabsContainer}>
+        {/* <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={[
               styles.tabButton,
@@ -295,10 +363,10 @@ export default function InletPumpScreen() {
               PUMP 3
             </Text>
           </TouchableOpacity>
-        </View>
+        </View> */}
 
         {/* Manual Control Card */}
-        <View style={styles.card}>
+        {/* <View style={styles.card}>
           <Text style={styles.cardTitle}>Manual Control</Text>
           <View style={styles.actionButtonsContainer}>
             <TouchableOpacity
@@ -322,6 +390,86 @@ export default function InletPumpScreen() {
                 {loading ? 'STOPPING...' : 'STOP PUMP'}
               </Text>
             </TouchableOpacity>
+          </View>
+        </View> */}
+
+        {/* Manual Control Card */}
+        <View style={styles.card}>
+
+          <Text style={styles.cardTitle}>Manual Control</Text>
+
+          {/* Enable / Disable Switch */}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginVertical: 4,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: '600',
+                color: '#111827',
+              }}
+            >
+              Enable Pump Control
+            </Text>
+
+            <Switch
+              value={isPumpControlEnabled}
+              onValueChange={setIsPumpControlEnabled}
+              trackColor={{
+                false: '#D1D5DB',
+                true: '#0D9488',
+              }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {/* Start and Stop Pump Buttons */}
+          <View
+            style={[
+              styles.actionButtonsContainer,
+              !isPumpControlEnabled && { opacity: 0.4 },
+            ]}
+          >
+
+            {/* Start Pump Button */}
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleStartPump}
+              disabled={!isPumpControlEnabled || loading}
+            >
+              <MaterialCommunityIcons
+                name="power"
+                size={24}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.startButtonText}>
+                START PUMP
+              </Text>
+            </TouchableOpacity>
+
+            {/* Stop Pump Button */}
+            <TouchableOpacity
+              style={styles.stopButton}
+              onPress={handleStopPump}
+              disabled={!isPumpControlEnabled || loading}
+            >
+              <MaterialCommunityIcons
+                name="stop-circle-outline"
+                size={24}
+                color="#DC2626"
+              />
+
+              <Text style={styles.stopButtonText}>
+                STOP PUMP
+              </Text>
+            </TouchableOpacity>
+
           </View>
         </View>
 
@@ -458,45 +606,6 @@ export default function InletPumpScreen() {
         </View>
 
         {/* Operation Log Card */}
-        {/* <View style={styles.card}>
-          <View style={styles.logHeader}>
-            <Text style={styles.cardTitle}>Operation Log</Text>
-            <TouchableOpacity style={styles.viewAllRow}>
-              <Text style={styles.viewAllText}>View All</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#0D9488" />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Today, 08:15 AM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Pump Started</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#10B981' }]} />
-            </View>
-          </View>
-
-          <View style={styles.logDivider} />
-
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Yesterday, 06:15 PM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Pump Stopped</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#6B7280' }]} />
-            </View>
-          </View>
-
-          <View style={styles.logDivider} />
-
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Yesterday, 08:15 AM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Pump Started</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#10B981' }]} />
-            </View>
-          </View>
-
-        </View> */}
-
         <View style={styles.card}>
           <View style={styles.logHeader}>
             <Text style={styles.cardTitle}>Operation Log</Text>
@@ -847,4 +956,20 @@ const styles = StyleSheet.create({
   tabButtonTextActive: {
     color: '#FFFFFF',
   },
+
+  statusDotOff: {
+  backgroundColor: '#6B7280',
+},
+
+statusTextOff: {
+  color: '#6B7280',
+},
+
+onBadge: {
+  backgroundColor: '#D1FAE5',
+},
+
+onBadgeText: {
+  color: '#059669',
+},
 });
