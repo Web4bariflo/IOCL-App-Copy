@@ -50,6 +50,12 @@ export default function DashboardScreen() {
     (stage) => stage.stage_type === 'MIXING'
   );
 
+  const screeningStages = treatmentStages.filter(
+    (stage) =>
+      stage.stage_type === 'TREATMENT' &&
+      stage.name === 'st1'
+  );
+
   useEffect(() => {
     if (params.menu === 'open') {
       setIsMenuOpen(true);
@@ -76,56 +82,6 @@ export default function DashboardScreen() {
       console.error('Logout failed:', error);
     }
   };
-
-  // const fetchTreatmentStages = async () => {
-  //   try {
-  //     const response = await getTreatmentStages();
-
-  //     console.log('Treatment Stages:', response);
-
-  //     if (response.success) {
-  //       setTreatmentStages(response.data);
-
-  //       // Find Waste Water
-  //       const wasteWaterStage = response.data.find(
-  //         (stage: any) => stage.name === 'Waste Water'
-  //       );
-
-  //       // Find Clean Water
-  //       const cleanWaterStage = response.data.find(
-  //         (stage: any) => stage.name === 'Clean Water'
-  //       );
-
-  //       // Store Waste Water ID as selectedStageId
-  //       if (wasteWaterStage) {
-  //         await AsyncStorage.setItem(
-  //           'selectedStageId',
-  //           String(wasteWaterStage.id)
-  //         );
-
-  //         console.log(
-  //           'Waste Water ID stored as selectedStageId:',
-  //           wasteWaterStage.id
-  //         );
-  //       }
-
-  //       // Store Clean Water ID
-  //       if (cleanWaterStage) {
-  //         await AsyncStorage.setItem(
-  //           'cleanWaterStageId',
-  //           String(cleanWaterStage.id)
-  //         );
-
-  //         console.log(
-  //           'Clean Water ID stored as cleanWaterStageId:',
-  //           cleanWaterStage.id
-  //         );
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Failed to fetch treatment stages:', error);
-  //   }
-  // };
 
   const fetchTreatmentStages = async () => {
     try {
@@ -260,24 +216,6 @@ export default function DashboardScreen() {
             stage.name === 'Mixing Tank'
         );
 
-        //     stage.stage_type === 'MIXING' &&
-        //     stage.name === 'Mixing Tank'
-        // );
-
-        // Store Mixing Tank ID
-
-        // if (mixingTankStage) {
-        //   await AsyncStorage.setItem(
-        //     'mixingTankStageId',
-        //     String(mixingTankStage.id)
-        //   );
-
-        //   console.log(
-        //     'Mixing Tank ID:',
-        //     mixingTankStage.id
-        //   );
-        // }
-
         if (mixingTankStage) {
           // Store Mixing Tank Stage ID
           await AsyncStorage.setItem(
@@ -380,15 +318,85 @@ export default function DashboardScreen() {
         );
 
         if (desludgingStage) {
+
+          // Store Desludging Stage ID
           await AsyncStorage.setItem(
             'desludgingStageId',
             String(desludgingStage.id)
           );
 
           console.log(
-            'Desludging ID stored:',
+            'Desludging Stage ID:',
             desludgingStage.id
           );
+
+          // Store Desludging Controller ID
+          if (desludgingStage.controller_id) {
+            await AsyncStorage.setItem(
+              'desludgingControllerId',
+              String(desludgingStage.controller_id)
+            );
+
+            console.log(
+              'Desludging Controller ID:',
+              desludgingStage.controller_id
+            );
+          } else {
+            await AsyncStorage.removeItem(
+              'desludgingControllerId'
+            );
+          }
+
+        } else {
+          await AsyncStorage.multiRemove([
+            'desludgingStageId',
+            'desludgingControllerId',
+          ]);
+        }
+
+        // =========================
+        // SCREENING STAGE
+        // =========================
+
+        const screeningStage = response.data.find(
+          (stage: any) =>
+            stage.stage_type === 'TREATMENT' &&
+            stage.name === 'st1'
+        );
+
+        if (screeningStage) {
+
+          // Store Screening Stage ID
+          await AsyncStorage.setItem(
+            'screeningStageId',
+            String(screeningStage.id)
+          );
+
+          console.log(
+            'Screening Stage ID:',
+            screeningStage.id
+          );
+
+          // Store Screening Controller ID
+          if (screeningStage.controller_id) {
+            await AsyncStorage.setItem(
+              'screeningControllerId',
+              String(screeningStage.controller_id)
+            );
+
+            console.log(
+              'Screening Controller ID:',
+              screeningStage.controller_id
+            );
+          } else {
+            await AsyncStorage.removeItem('screeningControllerId');
+          }
+
+        } else {
+          await AsyncStorage.multiRemove([
+            'screeningStageId',
+            'screeningControllerId',
+          ]);
         }
       }
     } catch (error) {
@@ -507,8 +515,12 @@ export default function DashboardScreen() {
       // SCREENING TANK
       // -----------------------------------------------------
 
-      case 'Screening Tank':
-        setIsMenuOpen(false);
+      // case 'Screening Tank':
+      //   setIsMenuOpen(false);
+      //   router.push('/screening/settings');
+      //   break;
+
+      case 'st1':
         router.push('/screening/settings');
         break;
 
@@ -1482,7 +1494,6 @@ export default function DashboardScreen() {
                         </Text>
                       </TouchableOpacity>
                     )}
-
                   {/* =================================================
     SCREENING SYSTEM
 ================================================= */}
@@ -1491,54 +1502,62 @@ export default function DashboardScreen() {
                     expandedSystem === 'Screening System' && (
                       <View style={styles.dropdownContainer}>
 
-                        {/* SCREENING TANK */}
+                        {screeningStages.map((stage) => (
+                          <React.Fragment key={stage.id}>
 
-                        <TouchableOpacity
-                          style={styles.subSystemMenuItem}
-                          onPress={() =>
-                            handleSubSystemPress('Screening Tank')
-                          }
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.subSystemMenuText}>
-                            Screening Tank
-                          </Text>
+                            {/* SCREENING STAGE */}
 
-                          <MaterialCommunityIcons
-                            name={
-                              expandedSubSystem === 'Screening Tank'
-                                ? 'chevron-up'
-                                : 'chevron-down'
-                            }
-                            size={19}
-                            color="#6B7280"
-                          />
-                        </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.subSystemMenuItem}
+                              onPress={() =>
+                                handleSubSystemPress(stage.name)
+                              }
+                              activeOpacity={0.7}
+                            >
+                              <Text style={styles.subSystemMenuText}>
+                                {stage.name}
+                              </Text>
 
-                        {/* SCREENING TANK SETTINGS */}
+                              <MaterialCommunityIcons
+                                name={
+                                  expandedSubSystem === stage.name
+                                    ? 'chevron-up'
+                                    : 'chevron-down'
+                                }
+                                size={19}
+                                color="#6B7280"
+                              />
+                            </TouchableOpacity>
 
-                        {expandedSubSystem === 'Screening Tank' && (
-                          <TouchableOpacity
-                            style={styles.settingsMenuItem}
-                            onPress={() =>
-                              handleSettingsPress('Screening Tank')
-                            }
-                            activeOpacity={0.7}
-                          >
-                            <MaterialCommunityIcons
-                              name="cog-outline"
-                              size={21}
-                              color="#159AA3"
-                            />
+                            {/* SCREENING SETTINGS */}
 
-                            <Text style={styles.settingsMenuText}>
-                              Settings
-                            </Text>
-                          </TouchableOpacity>
-                        )}
+                            {expandedSubSystem === stage.name && (
+                              <TouchableOpacity
+                                style={styles.settingsMenuItem}
+                                onPress={() =>
+                                  handleSettingsPress(stage.name)
+                                }
+                                activeOpacity={0.7}
+                              >
+                                <MaterialCommunityIcons
+                                  name="cog-outline"
+                                  size={21}
+                                  color="#159AA3"
+                                />
+
+                                <Text style={styles.settingsMenuText}>
+                                  Settings
+                                </Text>
+                              </TouchableOpacity>
+                            )}
+
+                          </React.Fragment>
+                        ))}
 
                       </View>
                     )}
+
+
 
                 </View>
 

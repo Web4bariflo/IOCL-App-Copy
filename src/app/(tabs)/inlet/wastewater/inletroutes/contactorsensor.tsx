@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useRef } from 'react';
 
 import {
 
@@ -15,6 +15,7 @@ import {
   Image,
 
   Switch,
+  Alert,
 
 } from 'react-native';
 
@@ -49,8 +50,10 @@ export default function ContactorSensorScreen() {
   const [duration, setDuration] = useState<number | null>(null);
   const [isSensorControlEnabled, setIsSensorControlEnabled] = useState(false);
   const [sensorState, setSensorState] = useState<'ON' | 'OFF'>('OFF');
+  const isStarting = useRef(false);
 
 
+  // SENSOR ON
   const handleSensorOn = async () => {
     try {
       const levelSensorId = await AsyncStorage.getItem('levelSensorId');
@@ -61,6 +64,9 @@ export default function ContactorSensorScreen() {
         return;
       }
 
+      console.log('Level Sensor ID:', levelSensorId);
+      console.log('Stage ID:', stageId);
+
       const response = await turnOnLevelSensor(
         Number(levelSensorId),
         Number(stageId)
@@ -68,12 +74,23 @@ export default function ContactorSensorScreen() {
 
       console.log('Level Sensor ON Response:', response);
 
-      if (response.success) {
+      if (
+        response?.success &&
+        response?.data?.current_state === 'ON'
+      ) {
+        // Update sensor state
         setSensorState(response.data.current_state);
-        setStartTime(response.data.started_at);
+
+        // Show Start Time
+        setStartTime(response.data.started_at ?? null);
+
+        // Hide End Time
         setEndTime(null);
+
+        // Hide Duration
         setDuration(null);
 
+        // Refresh Detection Logs
         await fetchDetectionLogs();
       }
 
@@ -86,6 +103,7 @@ export default function ContactorSensorScreen() {
   };
 
 
+  // SENSOR OFF
   const handleSensorOff = async () => {
     try {
       const levelSensorId = await AsyncStorage.getItem('levelSensorId');
@@ -96,6 +114,9 @@ export default function ContactorSensorScreen() {
         return;
       }
 
+      console.log('Level Sensor ID:', levelSensorId);
+      console.log('Stage ID:', stageId);
+
       const response = await turnOffLevelSensor(
         Number(levelSensorId),
         Number(stageId)
@@ -103,12 +124,23 @@ export default function ContactorSensorScreen() {
 
       console.log('Level Sensor OFF Response:', response);
 
-      if (response.success) {
-        setStartTime(null);
+      if (
+        response?.success &&
+        response?.data?.current_state === 'OFF'
+      ) {
+        // Update sensor state
         setSensorState(response.data.current_state);
-        setEndTime(response.data.ended_at);
-        setDuration(response.data.duration_seconds);
 
+        // Hide Start Time
+        setStartTime(null);
+
+        // Show End Time
+        setEndTime(response.data.ended_at ?? null);
+
+        // Show Duration
+        setDuration(response.data.duration_seconds ?? null);
+
+        // Refresh Detection Logs
         await fetchDetectionLogs();
       }
 
@@ -301,8 +333,11 @@ export default function ContactorSensorScreen() {
 
         {/* ================= SENSOR STATUS CARD ================= */}
 
+        {/* ================= SENSOR STATUS CARD ================= */}
+
         <View style={styles.card}>
           <View style={styles.statusCardContent}>
+
             <Image
               source={require('@/assets/images/contactor.png')}
               style={styles.sensorLargeIcon}
@@ -314,7 +349,8 @@ export default function ContactorSensorScreen() {
                 Sensor Status
               </Text>
 
-              {/* Active / Inactive Status */}
+              {/* Running / Ready Status */}
+
               <View style={styles.statusRow}>
                 <View
                   style={[
@@ -335,12 +371,13 @@ export default function ContactorSensorScreen() {
                     },
                   ]}
                 >
-                  {sensorState === 'ON' ? 'Active' : 'Inactive'}
+                  {sensorState === 'ON' ? 'Running' : 'Ready'}
                 </Text>
               </View>
             </View>
 
             {/* ON / OFF Badge */}
+
             <View
               style={[
                 styles.statusBadge,
@@ -362,6 +399,7 @@ export default function ContactorSensorScreen() {
                 {sensorState}
               </Text>
             </View>
+
           </View>
         </View>
 
@@ -483,9 +521,11 @@ export default function ContactorSensorScreen() {
         </View>
 
 
-        {/* Start Time */}
-        {startTime && (
+        {/* ================= START TIME ================= */}
+
+        {sensorState === 'ON' && startTime && (
           <View style={styles.scheduleRow}>
+
             <View style={styles.scheduleLabelContainer}>
               <MaterialCommunityIcons
                 name="clock-outline"
@@ -506,12 +546,16 @@ export default function ContactorSensorScreen() {
                 })}
               </Text>
             </View>
+
           </View>
         )}
 
-        {/* End Time */}
-        {endTime && (
+
+        {/* ================= END TIME ================= */}
+
+        {sensorState === 'OFF' && endTime && (
           <View style={styles.scheduleRow}>
+
             <View style={styles.scheduleLabelContainer}>
               <MaterialCommunityIcons
                 name="clock-check-outline"
@@ -532,12 +576,16 @@ export default function ContactorSensorScreen() {
                 })}
               </Text>
             </View>
+
           </View>
         )}
 
-        {/* Duration */}
-        {duration !== null && (
+
+        {/* ================= DURATION ================= */}
+
+        {sensorState === 'OFF' && duration !== null && (
           <View style={styles.scheduleRow}>
+
             <View style={styles.scheduleLabelContainer}>
               <MaterialCommunityIcons
                 name="timer-outline"
@@ -555,6 +603,7 @@ export default function ContactorSensorScreen() {
                 {Math.floor(duration / 60)} min {duration % 60} sec
               </Text>
             </View>
+
           </View>
         )}
 

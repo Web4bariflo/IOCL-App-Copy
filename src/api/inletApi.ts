@@ -1029,6 +1029,73 @@ export const turnOffFlowSensor = async (
 };
 
 
+// export const turnOnLevelSensor = async (
+//     levelSensorId: number,
+//     stageId: number
+// ) => {
+//     try {
+//         const token = await AsyncStorage.getItem('accessToken');
+
+//         const response = await axios.post(
+//             `${BASE_URL}/equipment/level-sensor/${levelSensorId}/on/`,
+//             {
+//                 stage_id: stageId,
+//             },
+//             {
+//                 headers: {
+//                     Authorization: `Bearer ${token}`,
+//                     'Content-Type': 'application/json',
+//                 },
+//             }
+//         );
+
+//         console.log('Level Sensor ON API Response:', response.data);
+
+//         return response.data;
+
+//     } catch (error: any) {
+//         console.log('Level Sensor ON API Status:', error.response?.status);
+//         console.log('Level Sensor ON API Error:', error.response?.data);
+//         console.log('Level Sensor ON API Message:', error.message);
+
+//         throw error;
+//     }
+// };
+
+
+// export const turnOffLevelSensor = async (
+//     levelSensorId: number,
+//     stageId: number
+// ) => {
+//     try {
+//         const token = await AsyncStorage.getItem('accessToken');
+
+//         const response = await axios.post(
+//             `${BASE_URL}/equipment/level-sensor/${levelSensorId}/off/`,
+//             {
+//                 stage_id: stageId,
+//             },
+//             {
+//                 headers: {
+//                     Authorization: `Bearer ${token}`,
+//                     'Content-Type': 'application/json',
+//                 },
+//             }
+//         );
+
+//         console.log('Level Sensor OFF API Response:', response.data);
+
+//         return response.data;
+
+//     } catch (error: any) {
+//         console.log('Level Sensor OFF API Status:', error.response?.status);
+//         console.log('Level Sensor OFF API Error:', error.response?.data);
+//         console.log('Level Sensor OFF API Message:', error.message);
+
+//         throw error;
+//     }
+// };
+
 export const turnOnLevelSensor = async (
     levelSensorId: number,
     stageId: number
@@ -1037,7 +1104,7 @@ export const turnOnLevelSensor = async (
         const token = await AsyncStorage.getItem('accessToken');
 
         const response = await axios.post(
-            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/on/`,
+            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/enable/`,
             {
                 stage_id: stageId,
             },
@@ -1049,19 +1116,18 @@ export const turnOnLevelSensor = async (
             }
         );
 
-        console.log('Level Sensor ON API Response:', response.data);
+        console.log('Level Sensor ENABLE API Response:', response.data);
 
         return response.data;
 
     } catch (error: any) {
-        console.log('Level Sensor ON API Status:', error.response?.status);
-        console.log('Level Sensor ON API Error:', error.response?.data);
-        console.log('Level Sensor ON API Message:', error.message);
+        console.log('Level Sensor ENABLE API Status:', error.response?.status);
+        console.log('Level Sensor ENABLE API Error:', error.response?.data);
+        console.log('Level Sensor ENABLE API Message:', error.message);
 
         throw error;
     }
 };
-
 
 export const turnOffLevelSensor = async (
     levelSensorId: number,
@@ -1071,7 +1137,7 @@ export const turnOffLevelSensor = async (
         const token = await AsyncStorage.getItem('accessToken');
 
         const response = await axios.post(
-            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/off/`,
+            `${BASE_URL}/equipment/level-sensor/${levelSensorId}/disable/`,
             {
                 stage_id: stageId,
             },
@@ -1083,14 +1149,14 @@ export const turnOffLevelSensor = async (
             }
         );
 
-        console.log('Level Sensor OFF API Response:', response.data);
+        console.log('Level Sensor DISABLE API Response:', response.data);
 
         return response.data;
 
     } catch (error: any) {
-        console.log('Level Sensor OFF API Status:', error.response?.status);
-        console.log('Level Sensor OFF API Error:', error.response?.data);
-        console.log('Level Sensor OFF API Message:', error.message);
+        console.log('Level Sensor DISABLE API Status:', error.response?.status);
+        console.log('Level Sensor DISABLE API Error:', error.response?.data);
+        console.log('Level Sensor DISABLE API Message:', error.message);
 
         throw error;
     }

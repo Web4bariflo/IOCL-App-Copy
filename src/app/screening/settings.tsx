@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,38 +11,90 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStageEquipments } from '../../api/screenApi';
 
 export default function ScreeningSettingsScreen() {
   const [operatingMode, setOperatingMode] =
     useState<'AUTO' | 'MANUAL'>('MANUAL');
   const [notifications, setNotifications] = useState(true);
 
-  // Static equipment data for Screening
-  const equipmentTypes = [
-    {
-      equipment_type: { name: 'Solenoid Valves' },
-      count: 1,
-    },
-    {
-      equipment_type: { name: 'Inlet Pump 1' },
-      count: 1,
-    },
-    {
-      equipment_type: { name: 'Contactor Sensors' },
-      count: 2,
-    },
-  ];
+  const [equipmentTypes, setEquipmentTypes] = useState<any[]>([]);
+  const [loadingEquipments, setLoadingEquipments] = useState(true);
 
-  const solenoidValves = equipmentTypes.find(
-    (item) => item.equipment_type?.name === 'Solenoid Valves'
-  );
+  // Fetch Screening Stage Equipments
+  const fetchStageEquipments = async () => {
+    try {
+      setLoadingEquipments(true);
 
+      const storedStageId = await AsyncStorage.getItem(
+        'screeningStageId'
+      );
+
+      if (!storedStageId) {
+        console.log('Screening Stage ID not found');
+        setEquipmentTypes([]);
+        await AsyncStorage.removeItem('screeningInletPumpIds');
+        return;
+      }
+
+      const stageId = Number(storedStageId);
+
+      console.log('Screening Stage ID:', stageId);
+
+      const response = await getStageEquipments(stageId);
+
+      console.log('Screening Equipments Response:', response);
+
+      if (response?.success) {
+        const equipmentData = response.data.equipment_types || [];
+
+        // Find Inlet Pump
+        const inletPumpData = equipmentData.find(
+          (item: any) =>
+            item.equipment_type?.name === 'Inlet Pump'
+        );
+
+        // Extract Inlet Pump IDs
+        const inletPumpIds =
+          inletPumpData?.equipments?.map(
+            (equipment: any) => equipment.id
+          ) || [];
+
+        // Store Inlet Pump IDs in AsyncStorage
+        await AsyncStorage.setItem(
+          'screeningInletPumpIds',
+          JSON.stringify(inletPumpIds)
+        );
+
+        console.log('Screening Inlet Pump IDs:', inletPumpIds);
+
+        // Store equipment data in state
+        setEquipmentTypes(equipmentData);
+
+      } else {
+        setEquipmentTypes([]);
+        await AsyncStorage.removeItem('screeningInletPumpIds');
+      }
+
+    } catch (error) {
+      console.error('Failed to fetch Screening Equipments:', error);
+      setEquipmentTypes([]);
+      await AsyncStorage.removeItem('screeningInletPumpIds');
+
+    } finally {
+      setLoadingEquipments(false);
+    }
+  };
+
+  // Call API when screen opens
+  useEffect(() => {
+    fetchStageEquipments();
+  }, []);
+
+  // Find Inlet Pump for displaying in UI
   const inletPump = equipmentTypes.find(
-    (item) => item.equipment_type?.name === 'Inlet Pump 1'
-  );
-
-  const contactorSensors = equipmentTypes.find(
-    (item) => item.equipment_type?.name === 'Contactor Sensors'
+    (item) => item.equipment_type?.name === 'Inlet Pump'
   );
 
   return (
@@ -151,94 +203,51 @@ export default function ScreeningSettingsScreen() {
         <Text style={styles.sectionTitle}>DEVICES</Text>
 
         <View style={styles.card}>
-          {/* Solenoid Valves */}
-          <TouchableOpacity
-            style={styles.deviceRow}
-            onPress={() => {
-              router.push('/screening/screening-setting/solenoid'); // update path as needed
-              console.log('Navigate to Solenoid Valves');
-            }}
-            activeOpacity={0.7}
-          >
-            <Image
-              source={require('@/assets/images/solenoid.png')}
-              style={styles.deviceIcon}
-              resizeMode="contain"
-            />
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>
-                {solenoidValves?.equipment_type?.name || 'Solenoid Valves'}
-              </Text>
-              <Text style={styles.settingSubtitle}>
-                {solenoidValves?.count || 0} Valves
-              </Text>
-            </View>
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={24}
-              color="#111827"
-            />
-          </TouchableOpacity>
 
-          <View style={styles.divider} />
+          {loadingEquipments ? (
+            <Text style={{ paddingVertical: 16, color: '#6B7280' }}>
+              Loading equipments...
+            </Text>
+          ) : inletPump && inletPump.count > 0 ? (
 
-          {/* Inlet Pump 1 */}
-          <TouchableOpacity
-            style={styles.deviceRow}
-            onPress={() => {
-              router.push('/screening/screening-setting/inletpump');
-              console.log('Navigate to Inlet Pump 1');
-            }}
-            activeOpacity={0.7}
-          >
-            <Image
-              source={require('@/assets/images/inletpump.png')}
-              style={styles.deviceIcon}
-              resizeMode="contain"
-            />
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>
-                {inletPump?.equipment_type?.name || 'Inlet Pump 1'}
-              </Text>
-            </View>
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={24}
-              color="#111827"
-            />
-          </TouchableOpacity>
+            /* Inlet Pump */
 
-          <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.deviceRow}
+              onPress={() => {
+                router.push('/screening/screening-setting/inletpump');
+              }}
+              activeOpacity={0.7}
+            >
+              <Image
+                source={require('@/assets/images/inletpump.png')}
+                style={styles.deviceIcon}
+                resizeMode="contain"
+              />
 
-          {/* Contactor Sensors */}
-          <TouchableOpacity
-            style={styles.deviceRow}
-            onPress={() => {
-              router.push('/screening/screening-setting/contactorsensor');
-              console.log('Navigate to Contactor Sensors');
-            }}
-            activeOpacity={0.7}
-          >
-            <Image
-              source={require('@/assets/images/contactor.png')}
-              style={styles.deviceIcon}
-              resizeMode="contain"
-            />
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>
-                {contactorSensors?.equipment_type?.name ||
-                  'Contactor Sensors'}
-              </Text>
-              <Text style={styles.settingSubtitle}>
-                {contactorSensors?.count || 0} Sensors
-              </Text>
-            </View>
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={24}
-              color="#111827"
-            />
-          </TouchableOpacity>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>
+                  {inletPump.equipment_type.name}
+                </Text>
+
+                <Text style={styles.settingSubtitle}>
+                  {inletPump.count} {inletPump.count === 1 ? 'Pump' : 'Pumps'}
+                </Text>
+              </View>
+
+              <MaterialCommunityIcons
+                name="chevron-right"
+                size={24}
+                color="#111827"
+              />
+            </TouchableOpacity>
+
+          ) : (
+            <Text style={{ paddingVertical: 16, color: '#6B7280' }}>
+              No equipment available
+            </Text>
+          )}
+
         </View>
 
         {/* Alerts & Notifications */}

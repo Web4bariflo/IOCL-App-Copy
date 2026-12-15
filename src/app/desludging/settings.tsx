@@ -1626,12 +1626,10 @@ export default function SettingsScreen() {
       // FIND INLET PUMP
       // =====================================================
 
-      const inletPumpType =
-        equipmentTypes.find(
-          (item: any) =>
-            item.equipment_type?.name ===
-            'Inlet Pump 1'
-        );
+      const inletPumpType = equipmentTypes.find(
+        (item: any) =>
+          item.equipment_type?.name === 'Inlet Pump'
+      );
 
       // =====================================================
       // MOTOR
@@ -1664,7 +1662,7 @@ export default function SettingsScreen() {
 
       setSolenoidTypeName(
         solenoidType?.equipment_type?.name ||
-          ''
+        ''
       );
 
       setSolenoidEquipments(
@@ -1698,7 +1696,7 @@ export default function SettingsScreen() {
 
       setContactorTypeName(
         contactorType?.equipment_type?.name ||
-          ''
+        ''
       );
 
       setContactorEquipments(
@@ -1725,7 +1723,7 @@ export default function SettingsScreen() {
       //     contactorType.equipments[0].id
       //   );
       // }
-       if (contactorType?.equipments?.length > 0) {
+      if (contactorType?.equipments?.length > 0) {
         const sensorIds = contactorType.equipments.map(
           (equipment: any) => equipment.id
         );
@@ -1747,7 +1745,7 @@ export default function SettingsScreen() {
 
       setInletPumpTypeName(
         inletPumpType?.equipment_type?.name ||
-          ''
+        ''
       );
 
       setInletPumpEquipments(
@@ -1840,7 +1838,7 @@ export default function SettingsScreen() {
           style={[
             styles.mergeButton,
             merging &&
-              styles.mergeButtonDisabled,
+            styles.mergeButtonDisabled,
           ]}
           onPress={handleMerge}
           disabled={merging}
@@ -1896,8 +1894,8 @@ export default function SettingsScreen() {
                 style={[
                   styles.toggleButton,
                   operatingMode ===
-                    'AUTO' &&
-                    styles.toggleButtonActive,
+                  'AUTO' &&
+                  styles.toggleButtonActive,
                 ]}
                 onPress={() =>
                   handleModeSelect(
@@ -1909,8 +1907,8 @@ export default function SettingsScreen() {
                   style={[
                     styles.toggleText,
                     operatingMode ===
-                      'AUTO' &&
-                      styles.toggleTextActive,
+                    'AUTO' &&
+                    styles.toggleTextActive,
                   ]}
                 >
                   AUTO
@@ -1921,8 +1919,8 @@ export default function SettingsScreen() {
                 style={[
                   styles.toggleButton,
                   operatingMode ===
-                    'MANUAL' &&
-                    styles.toggleButtonActive,
+                  'MANUAL' &&
+                  styles.toggleButtonActive,
                 ]}
                 onPress={() =>
                   handleModeSelect(
@@ -1934,8 +1932,8 @@ export default function SettingsScreen() {
                   style={[
                     styles.toggleText,
                     operatingMode ===
-                      'MANUAL' &&
-                      styles.toggleTextActive,
+                    'MANUAL' &&
+                    styles.toggleTextActive,
                   ]}
                 >
                   MANUAL
@@ -1957,7 +1955,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
 
           {/* ================= MOTOR ================= */}
-{/* 
+          {/* 
           <TouchableOpacity
             style={styles.deviceItem}
             onPress={() =>
@@ -2144,7 +2142,7 @@ export default function SettingsScreen() {
 
           </TouchableOpacity>
 
-             {/* ================= MOTOR ================= */}
+          {/* ================= MOTOR ================= */}
 
           <TouchableOpacity
             style={styles.deviceItem}
@@ -2180,9 +2178,9 @@ export default function SettingsScreen() {
 
         </View>
 
-        
 
-        
+
+
 
         {/* ================= ALERTS ================= */}
 
