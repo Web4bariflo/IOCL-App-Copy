@@ -5,114 +5,250 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { getSensors, getEquipmentManualLogs } from '../../api/flocculationApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import {
+  turnOnLevelSensor,
+  turnOffLevelSensor,
+} from '../../api/desludgingApi';
 export default function ContactorSensorScreen() {
-  const [activeTab, setActiveTab] = useState<'SENSOR 1' | 'SENSOR 2'>('SENSOR 1');
+  const [sensorState, setSensorState] =
+    useState<'ON' | 'OFF' | null>(null);
 
-  const [sensors, setSensors] = useState<any[]>([]);
-  const [sensorCount, setSensorCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [operationLogs, setOperationLogs] = useState<any[]>([]);
+  const [operationLogs, setOperationLogs] =
+    useState<any[]>([]);
 
-  const fetchSensors = async () => {
+  const [startTime, setStartTime] =
+    useState<string | null>(null);
+
+  const [endTime, setEndTime] =
+    useState<string | null>(null);
+
+  const [duration, setDuration] =
+    useState<number | null>(null);
+
+
+  // =====================================================
+  // GET STAGE ID AND LEVEL SENSOR ID
+  // =====================================================
+
+  const getSensorDetails = async () => {
+    const storedStageId = await AsyncStorage.getItem(
+      'desludgingStageId'
+    );
+
+    const storedSensorIds = await AsyncStorage.getItem(
+      'desludgingLevelSensorIds'
+    );
+
+    if (!storedStageId || !storedSensorIds) {
+      console.log('Stage ID or Level Sensor ID not found');
+      return null;
+    }
+
+    const stageId = Number(storedStageId);
+    const sensorIds = JSON.parse(storedSensorIds);
+
+    if (!Array.isArray(sensorIds) || sensorIds.length === 0) {
+      console.log('Level Sensor IDs not found');
+      return null;
+    }
+
+    const equipmentId = Number(sensorIds[0]);
+
+    if (
+      !Number.isInteger(stageId) ||
+      stageId <= 0 ||
+      !Number.isInteger(equipmentId) ||
+      equipmentId <= 0
+    ) {
+      console.log('Invalid Stage ID or Equipment ID');
+      return null;
+    }
+
+    console.log('Desludging Stage ID:', stageId);
+    console.log('Desludging Level Sensor ID:', equipmentId);
+
+    return {
+      stageId,
+      equipmentId,
+    };
+  };
+
+
+  // =====================================================
+  // FETCH SENSOR MANUAL LOGS
+  // =====================================================
+
+  const fetchSensorLogs = async () => {
     try {
-      setLoading(true);
+      const details = await getSensorDetails();
 
-      const stageId = await AsyncStorage.getItem(
-        'desludgingStageId'
-      );
-
-      if (!stageId) {
-        console.log('desludging Stage ID not found');
+      if (!details) {
+        setSensorState(null);
         return;
       }
 
-      const response = await getSensors(Number(stageId));
+      const response = await getEquipmentManualLogs(
+        details.equipmentId,
+        details.stageId
+      );
 
-      console.log('Sensors Response:', response);
+      console.log('Level Sensor Manual Logs:', response);
 
       if (response?.success) {
-        setSensors(response?.sensors || []);
-        setSensorCount(response?.sensor_count || 0);
+        if (Array.isArray(response.data)) {
+          setOperationLogs(response.data.slice(0, 3));
+        }
+
+        if (
+          response.current_state === 'ON' ||
+          response.current_state === 'OFF'
+        ) {
+          setSensorState(response.current_state);
+        } else {
+          setSensorState(null);
+        }
+      } else {
+        setSensorState(null);
       }
+
     } catch (error) {
-      console.log('Failed to fetch sensors:', error);
-    } finally {
-      setLoading(false);
+      console.log('Failed to fetch sensor logs:', error);
+      setSensorState(null);
     }
   };
 
+
+  // =====================================================
+  // LOAD MANUAL LOGS
+  // =====================================================
+
   useEffect(() => {
-    fetchSensors();
+    fetchSensorLogs();
 
     const interval = setInterval(() => {
-      fetchSensors();
-    }, 3000);
+      fetchSensorLogs();
+    }, 5000);
 
     return () => {
       clearInterval(interval);
     };
   }, []);
 
-  const onlineSensorCount = sensors.filter(
-    sensor => sensor.current_state === 'ON'
-  ).length;
 
-  const allSensorsOnline =
-    sensorCount > 0 && onlineSensorCount === sensorCount;
+  // =====================================================
+  // START LEVEL SENSOR
+  // =====================================================
 
-  const totalSensorCount = sensors.length;
-
-
-  const fetchSensorLogs = async () => {
+  const handleStartSensor = async () => {
     try {
-      const stageId = await AsyncStorage.getItem(
-        'desludgingStageId'
-      );
+      console.log('START SENSOR button clicked');
 
-      const storedSensorIds = await AsyncStorage.getItem(
-        'desludgingContactorSensorId'
-      );
+      const details = await getSensorDetails();
 
-      if (!stageId || !storedSensorIds) {
-        console.log('Stage ID or Sensor IDs not found');
+      if (!details) {
         return;
       }
 
-      const sensorIds = JSON.parse(storedSensorIds);
+      console.log('Calling Level Sensor ENABLE API...');
 
-      // Sensor 1 -> sensorIds[0] -> 23
-      // Sensor 2 -> sensorIds[1] -> 24
-      const equipmentId =
-        activeTab === 'SENSOR 1'
-          ? sensorIds[0]
-          : sensorIds[1];
-
-      if (!equipmentId) {
-        console.log('Equipment ID not found');
-        return;
-      }
-
-      const response = await getEquipmentManualLogs(
-        Number(equipmentId),
-        Number(stageId)
+      const response = await turnOnLevelSensor(
+        details.equipmentId,
+        details.stageId
       );
 
-      console.log('Sensor Logs Response:', response);
+      console.log('Level Sensor ON Response:', response);
 
-      if (response?.success) {
-        setOperationLogs(
-          (response.data || []).slice(0, 3)
-        );
+      if (
+        response?.success &&
+        response?.data?.current_state === 'ON'
+      ) {
+        setSensorState(response.data.current_state);
+
+        // Show Start Time
+        setStartTime(response.data.started_at ?? null);
+
+        // Hide End Time and Duration
+        setEndTime(null);
+        setDuration(null);
+
+        // Refresh Manual Logs
+        await fetchSensorLogs();
+
+      } else {
+        console.log('Level Sensor ON not confirmed:', response);
       }
-    } catch (error) {
-      console.log('Failed to fetch sensor logs:', error);
+
+    } catch (error: any) {
+      console.log(
+        'Level Sensor ON API Status:',
+        error.response?.status
+      );
+
+      console.log(
+        'Level Sensor ON API Error:',
+        error.response?.data || error.message
+      );
     }
   };
 
-  useEffect(() => {
-    fetchSensorLogs();
-  }, [activeTab]);
+
+  // =====================================================
+  // STOP LEVEL SENSOR
+  // =====================================================
+
+  const handleStopSensor = async () => {
+    try {
+      console.log('STOP SENSOR button clicked');
+
+      const details = await getSensorDetails();
+
+      if (!details) {
+        return;
+      }
+
+      console.log('Calling Level Sensor DISABLE API...');
+
+      const response = await turnOffLevelSensor(
+        details.equipmentId,
+        details.stageId
+      );
+
+      console.log('Level Sensor OFF Response:', response);
+
+      if (
+        response?.success &&
+        response?.data?.current_state === 'OFF'
+      ) {
+        setSensorState(response.data.current_state);
+
+        // Hide Start Time
+        setStartTime(null);
+
+        // Show End Time
+        setEndTime(response.data.ended_at ?? null);
+
+        // Show Duration
+        setDuration(response.data.duration_seconds ?? null);
+
+        // Refresh Manual Logs
+        await fetchSensorLogs();
+
+      } else {
+        console.log('Level Sensor OFF not confirmed:', response);
+      }
+
+    } catch (error: any) {
+      console.log(
+        'Level Sensor OFF API Status:',
+        error.response?.status
+      );
+
+      console.log(
+        'Level Sensor OFF API Error:',
+        error.response?.data || error.message
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -122,7 +258,7 @@ export default function ContactorSensorScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color="#1E3A8A" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>Contactless Sensors</Text>
+          <Text style={styles.headerTitle}> Level Sensor</Text>
           <Text style={styles.headerSubtitle}>Manual Control</Text>
         </View>
         <View style={styles.backButton} />
@@ -153,7 +289,7 @@ export default function ContactorSensorScreen() {
           </View>
         </View> */}
 
-        <View style={styles.card}>
+        {/* <View style={styles.card}>
           <View style={styles.statusCardContent}>
             <Image
               source={require('@/assets/images/contactor.png')}
@@ -223,133 +359,234 @@ export default function ContactorSensorScreen() {
               </Text>
             </View>
           </View>
-        </View>
+        </View> */}
 
-        {/* Tabs */}
-        <View style={styles.tabsContainer}>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'SENSOR 1' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('SENSOR 1')}
-          >
-            <Text style={[styles.tabButtonText, activeTab === 'SENSOR 1' && styles.tabButtonTextActive]}>
-              SENSOR 1
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'SENSOR 2' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('SENSOR 2')}
-          >
-            <Text style={[styles.tabButtonText, activeTab === 'SENSOR 2' && styles.tabButtonTextActive]}>
-              SENSOR 2
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* ================= SENSOR STATUS CARD ================= */}
 
-        {/* Manual Control Card */}
-        {/* <View style={styles.card}>
-          <Text style={styles.cardTitle}>Contactless Sensor {activeTab === 'SENSOR 1' ? '1' : '2'}</Text>
-          <Text style={styles.cardSubtitle}>Manual monitoring control</Text>
+        <View style={styles.card}>
+
+          <View style={styles.statusCardContent}>
+
+            <Image
+              source={require('@/assets/images/contactor.png')}
+              style={styles.sensorLargeIcon}
+              resizeMode="contain"
+            />
+
+            <View style={styles.statusTextContainer}>
+
+              <Text style={styles.statusTitle}>
+                Sensor Status
+              </Text>
+
+              <View style={styles.statusRow}>
+
+                <View
+                  style={[
+                    styles.statusDotGreen,
+                    {
+                      backgroundColor:
+                        sensorState === 'ON'
+                          ? '#10B981'
+                          : '#9CA3AF',
+                    },
+                  ]}
+                />
+
+                <Text
+                  style={[
+                    styles.statusTextGreen,
+                    {
+                      color:
+                        sensorState === 'ON'
+                          ? '#10B981'
+                          : '#6B7280',
+                    },
+                  ]}
+                >
+                  {sensorState === 'ON'
+                    ? 'Running'
+                    : sensorState === 'OFF'
+                      ? 'Ready'
+                      : 'Unknown'}
+                </Text>
+
+              </View>
+
+            </View>
+
+            {/* ON / OFF Badge */}
+
+            <View
+              style={[
+                styles.activeBadge,
+                {
+                  backgroundColor:
+                    sensorState === 'ON'
+                      ? '#0D9488'
+                      : '#F3F4F6',
+                },
+              ]}
+            >
+
+              <Text
+                style={[
+                  styles.activeBadgeText,
+                  {
+                    color:
+                      sensorState === 'ON'
+                        ? '#FFFFFF'
+                        : '#6B7280',
+                  },
+                ]}
+              >
+                {sensorState ?? '--'}
+              </Text>
+
+            </View>
+
+          </View>
+
+        </View>
+        {/* ================= SENSOR CONTROL CARD ================= */}
+
+        <View style={styles.card}>
+
+          <Text style={styles.cardTitle}>
+            Sensor Control
+          </Text>
+
+          <Text style={styles.cardSubtitle}>
+            Manually control the level sensor
+          </Text>
+
           <View style={styles.actionButtonsContainer}>
-            <TouchableOpacity style={styles.startButton}>
-              <MaterialCommunityIcons name="access-point" size={24} color="#FFFFFF" />
-              <Text style={styles.startButtonText}>START MONITORING</Text>
+
+            {/* START SENSOR */}
+
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleStartSensor}
+            >
+              <MaterialCommunityIcons
+                name="power"
+                size={24}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.startButtonText}>
+                START SENSOR
+              </Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity style={styles.stopButton}>
-              <MaterialCommunityIcons name="stop-circle-outline" size={24} color="#DC2626" />
-              <Text style={styles.stopButtonText}>STOP MONITORING</Text>
+
+            {/* STOP SENSOR */}
+
+            <TouchableOpacity
+              style={styles.stopButton}
+              onPress={handleStopSensor}
+            >
+              <MaterialCommunityIcons
+                name="stop-circle-outline"
+                size={24}
+                color="#DC2626"
+              />
+
+              <Text style={styles.stopButtonText}>
+                STOP SENSOR
+              </Text>
             </TouchableOpacity>
-          </View>
-        </View> */}
 
-        {/* Monitoring Schedule Card */}
-        {/* <View style={styles.card}>
-          <Text style={styles.cardTitle}>Monitoring Schedule</Text>
-          <Text style={styles.cardSubtitle}>Set the sensor detection window</Text>
-          
-          <View style={styles.scheduleRow}>
-            <View style={styles.scheduleLabelContainer}>
-              <MaterialCommunityIcons name="clock-outline" size={22} color="#1A5B9C" />
-              <Text style={styles.scheduleLabel}>Start Time</Text>
-            </View>
-            <View style={styles.timeInputBox}>
-              <Text style={styles.timeInputText}>08:15 AM</Text>
-            </View>
           </View>
 
-          <View style={styles.divider} />
-
-          <View style={styles.scheduleRow}>
-            <View style={styles.scheduleLabelContainer}>
-              <MaterialCommunityIcons name="clock-outline" size={22} color="#1A5B9C" />
-              <Text style={styles.scheduleLabel}>End Time</Text>
-            </View>
-            <View style={styles.timeInputBox}>
-              <Text style={styles.timeInputText}>06:15 PM</Text>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.scheduleRow}>
-            <View style={styles.scheduleLabelContainer}>
-              <MaterialCommunityIcons name="clock-outline" size={22} color="#1A5B9C" />
-              <Text style={styles.scheduleLabel}>Running Time</Text>
-            </View>
-            <View style={styles.timeInputBox}>
-              <Text style={styles.timeInputText}>10 hr</Text>
-            </View>
-          </View>
-
-          <TouchableOpacity style={styles.saveButton}>
-            <Text style={styles.saveButtonText}>SAVE SCHEDULE</Text>
-          </TouchableOpacity>
         </View>
 
-        <View style={styles.infoRow}>
-          <MaterialCommunityIcons name="information-outline" size={16} color="#6B7280" />
-          <Text style={styles.infoText}>Switch to Sensor 2 to view its schedule and history.</Text>
-        </View> */}
+        {/* ================= START TIME ================= */}
 
-        {/* Detection Log Card */}
-        {/* <View style={styles.card}>
-          <View style={styles.logHeader}>
-            <Text style={styles.cardTitle}>Detection Log</Text>
-            <TouchableOpacity style={styles.viewAllRow}>
-              <Text style={styles.viewAllText}>View All</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#0D9488" />
-            </TouchableOpacity>
-          </View>
+        {sensorState === 'ON' && startTime && (
+          <View style={styles.scheduleRow}>
 
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Today, 09:42 AM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Object Detected</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#10B981' }]} />
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={22}
+                color="#1A5B9C"
+              />
+
+              <Text style={styles.scheduleLabel}>
+                Start Time
+              </Text>
             </View>
-          </View>
 
-          <View style={styles.logDivider} />
-
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Today, 08:15 AM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Monitoring Started</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#10B981' }]} />
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {new Date(startTime).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
             </View>
+
           </View>
+        )}
 
-          <View style={styles.logDivider} />
 
-          <View style={styles.logRow}>
-            <Text style={styles.logTime}>Yesterday, 06:15 PM</Text>
-            <View style={styles.logStatusContainer}>
-              <Text style={styles.logStatusText}>Monitoring Stopped</Text>
-              <View style={[styles.logStatusDot, { backgroundColor: '#6B7280' }]} />
+        {/* ================= END TIME ================= */}
+
+        {sensorState === 'OFF' && endTime && (
+          <View style={styles.scheduleRow}>
+
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="clock-check-outline"
+                size={22}
+                color="#DC2626"
+              />
+
+              <Text style={styles.scheduleLabel}>
+                End Time
+              </Text>
             </View>
-          </View>
 
-        </View> */}
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {new Date(endTime).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            </View>
+
+          </View>
+        )}
+
+
+        {/* ================= DURATION ================= */}
+
+        {sensorState === 'OFF' && duration !== null && (
+          <View style={styles.scheduleRow}>
+
+            <View style={styles.scheduleLabelContainer}>
+              <MaterialCommunityIcons
+                name="timer-outline"
+                size={22}
+                color="#0D9488"
+              />
+
+              <Text style={styles.scheduleLabel}>
+                Duration
+              </Text>
+            </View>
+
+            <View style={styles.timeInputBox}>
+              <Text style={styles.timeInputText}>
+                {Math.floor(duration / 60)} min {duration % 60} sec
+              </Text>
+            </View>
+
+          </View>
+        )}
+
+
 
         <View style={styles.card}>
           <View style={styles.logHeader}>

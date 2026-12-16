@@ -132,7 +132,76 @@ export default function ContactorSensorScreen() {
     };
   }, []);
 
+  // const handleStartSensor = async () => {
+  //   try {
+  //     const storedStageId = await AsyncStorage.getItem(
+  //       'mixingTankStageId'
+  //     );
+
+  //     const storedSensorIds = await AsyncStorage.getItem(
+  //       'mixingTankLevelSensorIds'
+  //     );
+
+  //     if (!storedStageId || !storedSensorIds) {
+  //       console.log('Stage ID or Level Sensor ID not found');
+  //       return;
+  //     }
+
+  //     const stageId = Number(storedStageId);
+  //     const sensorIds = JSON.parse(storedSensorIds);
+  //     const equipmentId = Number(sensorIds[0]);
+
+  //     if (
+  //       !Number.isInteger(equipmentId) ||
+  //       equipmentId <= 0 ||
+  //       !Number.isInteger(stageId) ||
+  //       stageId <= 0
+  //     ) {
+  //       console.log('Invalid Level Sensor ID or Stage ID');
+  //       return;
+  //     }
+
+  //     console.log('Mixing Tank Stage ID:', stageId);
+  //     console.log('Level Sensor ID:', equipmentId);
+
+  //     const response = await turnOnLevelSensor(
+  //       equipmentId,
+  //       stageId
+  //     );
+
+  //     console.log('Level Sensor ON Response:', response);
+
+  //     if (
+  //       response?.success &&
+  //       response?.data?.current_state === 'ON'
+  //     ) {
+  //       // Update sensor state
+  //       setSensorState(response.data.current_state);
+
+  //       // Show Start Time
+  //       setStartTime(response.data.started_at ?? null);
+
+  //       // Hide End Time
+  //       setEndTime(null);
+
+  //       // Hide Duration
+  //       setDuration(null);
+
+  //       // Refresh Manual Logs
+  //       await loadSensorLogs();
+  //     }
+
+  //   } catch (error: any) {
+  //     console.log(
+  //       'Level Sensor ON Error:',
+  //       error.response?.data || error.message
+  //     );
+  //   }
+  // };
+
   const handleStartSensor = async () => {
+    console.log('START SENSOR button clicked');
+
     try {
       const storedStageId = await AsyncStorage.getItem(
         'mixingTankStageId'
@@ -142,6 +211,9 @@ export default function ContactorSensorScreen() {
         'mixingTankLevelSensorIds'
       );
 
+      console.log('Stored Stage ID:', storedStageId);
+      console.log('Stored Level Sensor IDs:', storedSensorIds);
+
       if (!storedStageId || !storedSensorIds) {
         console.log('Stage ID or Level Sensor ID not found');
         return;
@@ -149,6 +221,12 @@ export default function ContactorSensorScreen() {
 
       const stageId = Number(storedStageId);
       const sensorIds = JSON.parse(storedSensorIds);
+
+      if (!Array.isArray(sensorIds) || sensorIds.length === 0) {
+        console.log('Level Sensor IDs array is empty or invalid');
+        return;
+      }
+
       const equipmentId = Number(sensorIds[0]);
 
       if (
@@ -162,7 +240,9 @@ export default function ContactorSensorScreen() {
       }
 
       console.log('Mixing Tank Stage ID:', stageId);
-      console.log('Level Sensor ID:', equipmentId);
+      console.log('Level Sensor Equipment ID:', equipmentId);
+
+      console.log('Calling Level Sensor ENABLE API...');
 
       const response = await turnOnLevelSensor(
         equipmentId,
@@ -175,31 +255,108 @@ export default function ContactorSensorScreen() {
         response?.success &&
         response?.data?.current_state === 'ON'
       ) {
-        // Update sensor state
         setSensorState(response.data.current_state);
 
-        // Show Start Time
         setStartTime(response.data.started_at ?? null);
 
-        // Hide End Time
         setEndTime(null);
 
-        // Hide Duration
         setDuration(null);
 
-        // Refresh Manual Logs
         await loadSensorLogs();
+
+      } else {
+        console.log('Level Sensor ON not confirmed:', response);
       }
 
     } catch (error: any) {
       console.log(
-        'Level Sensor ON Error:',
-        error.response?.data || error.message
+        'Level Sensor ON API Status:',
+        error.response?.status
+      );
+
+      console.log(
+        'Level Sensor ON API Error:',
+        error.response?.data
+      );
+
+      console.log(
+        'Level Sensor ON API Message:',
+        error.message
       );
     }
   };
 
+  // const handleStopSensor = async () => {
+  //   try {
+  //     const storedStageId = await AsyncStorage.getItem(
+  //       'mixingTankStageId'
+  //     );
+
+  //     const storedSensorIds = await AsyncStorage.getItem(
+  //       'mixingTankLevelSensorIds'
+  //     );
+
+  //     if (!storedStageId || !storedSensorIds) {
+  //       console.log('Stage ID or Level Sensor ID not found');
+  //       return;
+  //     }
+
+  //     const stageId = Number(storedStageId);
+  //     const sensorIds = JSON.parse(storedSensorIds);
+  //     const equipmentId = Number(sensorIds[0]);
+
+  //     if (
+  //       !Number.isInteger(equipmentId) ||
+  //       equipmentId <= 0 ||
+  //       !Number.isInteger(stageId) ||
+  //       stageId <= 0
+  //     ) {
+  //       console.log('Invalid Level Sensor ID or Stage ID');
+  //       return;
+  //     }
+
+  //     console.log('Mixing Tank Stage ID:', stageId);
+  //     console.log('Level Sensor ID:', equipmentId);
+
+  //     const response = await turnOffLevelSensor(
+  //       equipmentId,
+  //       stageId
+  //     );
+
+  //     console.log('Level Sensor OFF Response:', response);
+
+  //     if (
+  //       response?.success &&
+  //       response?.data?.current_state === 'OFF'
+  //     ) {
+  //       // Update sensor state
+  //       setSensorState(response.data.current_state);
+
+  //       // Hide Start Time
+  //       setStartTime(null);
+
+  //       // Show End Time
+  //       setEndTime(response.data.ended_at ?? null);
+
+  //       // Show Duration
+  //       setDuration(response.data.duration_seconds ?? null);
+
+  //       // Refresh Manual Logs
+  //       await loadSensorLogs();
+  //     }
+
+  //   } catch (error: any) {
+  //     console.log(
+  //       'Level Sensor OFF Error:',
+  //       error.response?.data || error.message
+  //     );
+  //   }
+  // };
+
   const handleStopSensor = async () => {
+    console.log('STOP SENSOR button clicked');
+
     try {
       const storedStageId = await AsyncStorage.getItem(
         'mixingTankStageId'
@@ -209,6 +366,9 @@ export default function ContactorSensorScreen() {
         'mixingTankLevelSensorIds'
       );
 
+      console.log('Stored Stage ID:', storedStageId);
+      console.log('Stored Level Sensor IDs:', storedSensorIds);
+
       if (!storedStageId || !storedSensorIds) {
         console.log('Stage ID or Level Sensor ID not found');
         return;
@@ -216,6 +376,12 @@ export default function ContactorSensorScreen() {
 
       const stageId = Number(storedStageId);
       const sensorIds = JSON.parse(storedSensorIds);
+
+      if (!Array.isArray(sensorIds) || sensorIds.length === 0) {
+        console.log('Level Sensor IDs array is empty or invalid');
+        return;
+      }
+
       const equipmentId = Number(sensorIds[0]);
 
       if (
@@ -229,7 +395,9 @@ export default function ContactorSensorScreen() {
       }
 
       console.log('Mixing Tank Stage ID:', stageId);
-      console.log('Level Sensor ID:', equipmentId);
+      console.log('Level Sensor Equipment ID:', equipmentId);
+
+      console.log('Calling Level Sensor DISABLE API...');
 
       const response = await turnOffLevelSensor(
         equipmentId,
@@ -256,16 +424,28 @@ export default function ContactorSensorScreen() {
 
         // Refresh Manual Logs
         await loadSensorLogs();
+
+      } else {
+        console.log('Level Sensor OFF not confirmed:', response);
       }
 
     } catch (error: any) {
       console.log(
-        'Level Sensor OFF Error:',
-        error.response?.data || error.message
+        'Level Sensor OFF API Status:',
+        error.response?.status
+      );
+
+      console.log(
+        'Level Sensor OFF API Error:',
+        error.response?.data
+      );
+
+      console.log(
+        'Level Sensor OFF API Message:',
+        error.message
       );
     }
   };
-
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}

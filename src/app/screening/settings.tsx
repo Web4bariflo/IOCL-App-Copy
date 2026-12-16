@@ -23,6 +23,70 @@ export default function ScreeningSettingsScreen() {
   const [loadingEquipments, setLoadingEquipments] = useState(true);
 
   // Fetch Screening Stage Equipments
+  // const fetchStageEquipments = async () => {
+  //   try {
+  //     setLoadingEquipments(true);
+
+  //     const storedStageId = await AsyncStorage.getItem(
+  //       'screeningStageId'
+  //     );
+
+  //     if (!storedStageId) {
+  //       console.log('Screening Stage ID not found');
+  //       setEquipmentTypes([]);
+  //       await AsyncStorage.removeItem('screeningInletPumpIds');
+  //       return;
+  //     }
+
+  //     const stageId = Number(storedStageId);
+
+  //     console.log('Screening Stage ID:', stageId);
+
+  //     const response = await getStageEquipments(stageId);
+
+  //     console.log('Screening Equipments Response:', response);
+
+  //     if (response?.success) {
+  //       const equipmentData = response.data.equipment_types || [];
+
+  //       // Find Inlet Pump
+  //       const inletPumpData = equipmentData.find(
+  //         (item: any) =>
+  //           item.equipment_type?.name === 'Inlet Pump'
+  //       );
+
+  //       // Extract Inlet Pump IDs
+  //       const inletPumpIds =
+  //         inletPumpData?.equipments?.map(
+  //           (equipment: any) => equipment.id
+  //         ) || [];
+
+  //       // Store Inlet Pump IDs in AsyncStorage
+  //       await AsyncStorage.setItem(
+  //         'screeningInletPumpIds',
+  //         JSON.stringify(inletPumpIds)
+  //       );
+
+  //       console.log('Screening Inlet Pump IDs:', inletPumpIds);
+
+  //       // Store equipment data in state
+  //       setEquipmentTypes(equipmentData);
+
+  //     } else {
+  //       setEquipmentTypes([]);
+  //       await AsyncStorage.removeItem('screeningInletPumpIds');
+  //     }
+
+  //   } catch (error) {
+  //     console.error('Failed to fetch Screening Equipments:', error);
+  //     setEquipmentTypes([]);
+  //     await AsyncStorage.removeItem('screeningInletPumpIds');
+
+  //   } finally {
+  //     setLoadingEquipments(false);
+  //   }
+  // };
+
   const fetchStageEquipments = async () => {
     try {
       setLoadingEquipments(true);
@@ -33,12 +97,31 @@ export default function ScreeningSettingsScreen() {
 
       if (!storedStageId) {
         console.log('Screening Stage ID not found');
+
         setEquipmentTypes([]);
-        await AsyncStorage.removeItem('screeningInletPumpIds');
+
+        await AsyncStorage.multiRemove([
+          'screeningInletPumpIds',
+          'screeningLevelSensorIds',
+        ]);
+
         return;
       }
 
       const stageId = Number(storedStageId);
+
+      if (!Number.isInteger(stageId) || stageId <= 0) {
+        console.log('Invalid Screening Stage ID');
+
+        setEquipmentTypes([]);
+
+        await AsyncStorage.multiRemove([
+          'screeningInletPumpIds',
+          'screeningLevelSensorIds',
+        ]);
+
+        return;
+      }
 
       console.log('Screening Stage ID:', stageId);
 
@@ -47,40 +130,86 @@ export default function ScreeningSettingsScreen() {
       console.log('Screening Equipments Response:', response);
 
       if (response?.success) {
-        const equipmentData = response.data.equipment_types || [];
+        const equipmentData =
+          response.data.equipment_types || [];
 
-        // Find Inlet Pump
+        // ================= INLET PUMP =================
+
         const inletPumpData = equipmentData.find(
           (item: any) =>
             item.equipment_type?.name === 'Inlet Pump'
         );
 
-        // Extract Inlet Pump IDs
         const inletPumpIds =
           inletPumpData?.equipments?.map(
             (equipment: any) => equipment.id
           ) || [];
 
-        // Store Inlet Pump IDs in AsyncStorage
-        await AsyncStorage.setItem(
-          'screeningInletPumpIds',
-          JSON.stringify(inletPumpIds)
+        // ================= LEVEL SENSOR =================
+
+        const levelSensorData = equipmentData.find(
+          (item: any) =>
+            item.equipment_type?.name === 'Level Sensor'
         );
 
-        console.log('Screening Inlet Pump IDs:', inletPumpIds);
+        const levelSensorIds =
+          levelSensorData?.equipments?.map(
+            (equipment: any) => equipment.id
+          ) || [];
+
+        // ================= STORE IDs =================
+
+        await AsyncStorage.multiSet([
+          [
+            'screeningStageId',
+            String(stageId),
+          ],
+          [
+            'screeningInletPumpIds',
+            JSON.stringify(inletPumpIds),
+          ],
+          [
+            'screeningLevelSensorIds',
+            JSON.stringify(levelSensorIds),
+          ],
+        ]);
+
+        console.log('Screening Stage ID:', stageId);
+
+        console.log(
+          'Screening Inlet Pump IDs:',
+          inletPumpIds
+        );
+
+        console.log(
+          'Screening Level Sensor IDs:',
+          levelSensorIds
+        );
 
         // Store equipment data in state
         setEquipmentTypes(equipmentData);
 
       } else {
         setEquipmentTypes([]);
-        await AsyncStorage.removeItem('screeningInletPumpIds');
+
+        await AsyncStorage.multiRemove([
+          'screeningInletPumpIds',
+          'screeningLevelSensorIds',
+        ]);
       }
 
     } catch (error) {
-      console.error('Failed to fetch Screening Equipments:', error);
+      console.error(
+        'Failed to fetch Screening Equipments:',
+        error
+      );
+
       setEquipmentTypes([]);
-      await AsyncStorage.removeItem('screeningInletPumpIds');
+
+      await AsyncStorage.multiRemove([
+        'screeningInletPumpIds',
+        'screeningLevelSensorIds',
+      ]);
 
     } finally {
       setLoadingEquipments(false);
@@ -95,6 +224,11 @@ export default function ScreeningSettingsScreen() {
   // Find Inlet Pump for displaying in UI
   const inletPump = equipmentTypes.find(
     (item) => item.equipment_type?.name === 'Inlet Pump'
+  );
+
+  // Find Level Sensor for displaying in UI
+  const levelSensor = equipmentTypes.find(
+    (item) => item.equipment_type?.name === 'Level Sensor'
   );
 
   return (
@@ -200,52 +334,133 @@ export default function ScreeningSettingsScreen() {
         </View>
 
         {/* Devices */}
+        {/* ================= DEVICES ================= */}
+
         <Text style={styles.sectionTitle}>DEVICES</Text>
 
         <View style={styles.card}>
 
           {loadingEquipments ? (
+
             <Text style={{ paddingVertical: 16, color: '#6B7280' }}>
               Loading equipments...
             </Text>
-          ) : inletPump && inletPump.count > 0 ? (
-
-            /* Inlet Pump */
-
-            <TouchableOpacity
-              style={styles.deviceRow}
-              onPress={() => {
-                router.push('/screening/screening-setting/inletpump');
-              }}
-              activeOpacity={0.7}
-            >
-              <Image
-                source={require('@/assets/images/inletpump.png')}
-                style={styles.deviceIcon}
-                resizeMode="contain"
-              />
-
-              <View style={styles.settingTextContainer}>
-                <Text style={styles.settingTitle}>
-                  {inletPump.equipment_type.name}
-                </Text>
-
-                <Text style={styles.settingSubtitle}>
-                  {inletPump.count} {inletPump.count === 1 ? 'Pump' : 'Pumps'}
-                </Text>
-              </View>
-
-              <MaterialCommunityIcons
-                name="chevron-right"
-                size={24}
-                color="#111827"
-              />
-            </TouchableOpacity>
 
           ) : (
-            <Text style={{ paddingVertical: 16, color: '#6B7280' }}>
-              No equipment available
-            </Text>
+
+            <>
+
+              {/* ================= INLET PUMP ================= */}
+
+              {inletPump && inletPump.count > 0 && (
+
+                <TouchableOpacity
+                  style={styles.deviceRow}
+                  onPress={() => {
+                    router.push('/screening/screening-setting/inletpump');
+                  }}
+                  activeOpacity={0.7}
+                >
+
+                  <Image
+                    source={require('@/assets/images/inletpump.png')}
+                    style={styles.deviceIcon}
+                    resizeMode="contain"
+                  />
+
+                  <View style={styles.settingTextContainer}>
+
+                    <Text style={styles.settingTitle}>
+                      {inletPump.equipment_type.name}
+                    </Text>
+
+                    <Text style={styles.settingSubtitle}>
+                      {inletPump.count}{' '}
+                      {inletPump.count === 1 ? 'Pump' : 'Pumps'}
+                    </Text>
+
+                  </View>
+
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={24}
+                    color="#111827"
+                  />
+
+                </TouchableOpacity>
+
+              )}
+
+
+              {/* ================= DIVIDER ================= */}
+
+              {inletPump &&
+                inletPump.count > 0 &&
+                levelSensor &&
+                levelSensor.count > 0 && (
+
+                  <View style={styles.divider} />
+
+                )}
+
+
+              {/* ================= LEVEL SENSOR ================= */}
+
+              {levelSensor && levelSensor.count > 0 && (
+
+                <TouchableOpacity
+                  style={styles.deviceRow}
+                  onPress={() => {
+                    router.push(
+                      '/screening/screening-setting/contactorsensor'
+                    );
+                  }}
+                  activeOpacity={0.7}
+                >
+
+                  <Image
+                    source={require('@/assets/images/contactor.png')}
+                    style={styles.deviceIcon}
+                    resizeMode="contain"
+                  />
+
+                  <View style={styles.settingTextContainer}>
+
+                    <Text style={styles.settingTitle}>
+                      {levelSensor.equipment_type.name}
+                    </Text>
+
+                    <Text style={styles.settingSubtitle}>
+                      {levelSensor.count}{' '}
+                      {levelSensor.count === 1 ? 'Sensor' : 'Sensors'}
+                    </Text>
+
+                  </View>
+
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={24}
+                    color="#111827"
+                  />
+
+                </TouchableOpacity>
+
+              )}
+
+
+              {/* ================= NO EQUIPMENT ================= */}
+
+              {(!inletPump || inletPump.count === 0) &&
+                (!levelSensor || levelSensor.count === 0) && (
+
+                  <Text style={{ paddingVertical: 16, color: '#6B7280' }}>
+                    No equipment available
+                  </Text>
+
+                )}
+
+            </>
+
           )}
 
         </View>
