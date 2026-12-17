@@ -44,6 +44,7 @@ export default function SettingsScreen() {
   const [solenoidCount, setSolenoidCount] = useState(0);
   const [levelSensorCount, setLevelSensorCount] = useState(0);
   const [inletPumpCount, setInletPumpCount] = useState(0);
+  const [motorCount, setMotorCount] = useState(0);
 
   const [solenoidTypeName, setSolenoidTypeName] = useState('');
   const [levelSensorTypeName, setLevelSensorTypeName] = useState('');
@@ -247,15 +248,15 @@ export default function SettingsScreen() {
         motorType?.equipments || []
       );
 
+      setMotorCount(
+        motorType?.count || 0
+      );
+
       // Store Motor ID
-      if (
-        motorType?.equipments?.length > 0
-      ) {
+      if (motorType?.equipments?.length > 0) {
         await AsyncStorage.setItem(
           'desludgingMotorId',
-          String(
-            motorType.equipments[0].id
-          )
+          String(motorType.equipments[0].id)
         );
 
         console.log(
@@ -263,7 +264,6 @@ export default function SettingsScreen() {
           motorType.equipments[0].id
         );
       }
-
       // =====================================================
       // SOLENOID
       // =====================================================
@@ -713,9 +713,16 @@ export default function SettingsScreen() {
             </View>
 
             <View style={styles.deviceInfo}>
+
               <Text style={styles.deviceTitle}>
                 {motorEquipments[0]?.name || 'Motor'}
               </Text>
+
+              <Text style={styles.deviceSubtitle}>
+                {motorCount}{' '}
+                {motorCount === 1 ? 'Motor' : 'Motors'}
+              </Text>
+
             </View>
 
             <MaterialCommunityIcons
@@ -723,7 +730,10 @@ export default function SettingsScreen() {
               size={24}
               color="#111827"
             />
+
           </TouchableOpacity>
+
+          <View style={styles.divider} />
 
           <View style={styles.divider} />
 
