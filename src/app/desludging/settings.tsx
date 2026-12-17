@@ -35,6 +35,7 @@ export default function SettingsScreen() {
   const [solenoidEquipments, setSolenoidEquipments] = useState<any[]>([]);
   const [levelSensorEquipments, setLevelSensorEquipments] = useState<any[]>([]);
   const [inletPumpEquipments, setInletPumpEquipments] = useState<any[]>([]);
+  const [compressorEquipments, setCompressorEquipments] = useState<any[]>([]);
 
   // =========================
   // EQUIPMENT INFORMATION
@@ -47,6 +48,9 @@ export default function SettingsScreen() {
   const [solenoidTypeName, setSolenoidTypeName] = useState('');
   const [levelSensorTypeName, setLevelSensorTypeName] = useState('');
   const [inletPumpTypeName, setInletPumpTypeName] = useState('');
+
+  const [compressorCount, setCompressorCount] = useState(0);
+  const [compressorTypeName, setCompressorTypeName] = useState('');
 
   // =========================
   // MERGE
@@ -227,6 +231,15 @@ export default function SettingsScreen() {
       );
 
       // =====================================================
+      // FIND COMPRESSOR
+      // =====================================================
+
+      const compressorType = equipmentTypes.find(
+        (item: any) =>
+          item.equipment_type?.name?.toLowerCase() === 'compressor'
+      );
+
+      // =====================================================
       // MOTOR
       // =====================================================
 
@@ -358,6 +371,39 @@ export default function SettingsScreen() {
         console.log(
           'Desludging Inlet Pump ID:',
           inletPumpType.equipments[0].id
+        );
+      }
+
+      // =====================================================
+      // COMPRESSOR
+      // =====================================================
+
+      setCompressorTypeName(
+        compressorType?.equipment_type?.name || ''
+      );
+
+      setCompressorEquipments(
+        compressorType?.equipments || []
+      );
+
+      setCompressorCount(
+        compressorType?.count || 0
+      );
+
+      // Store Compressor Equipment ID
+      if (compressorType?.equipments?.length > 0) {
+        await AsyncStorage.setItem(
+          'desludgingCompressorId',
+          String(compressorType.equipments[0].id)
+        );
+
+        console.log(
+          'Desludging Compressor ID:',
+          compressorType.equipments[0].id
+        );
+      } else {
+        await AsyncStorage.removeItem(
+          'desludgingCompressorId'
         );
       }
 
@@ -542,81 +588,31 @@ export default function SettingsScreen() {
 
         <View style={styles.card}>
 
-          {/* ================= MOTOR ================= */}
-          {/* 
-          <TouchableOpacity
-            style={styles.deviceItem}
-            onPress={() =>
-              router.push(
-                '/desludging/motor1'
-              )
-            }
-          >
-
-            <Image
-              source={require(
-                '@/assets/images/motor.png'
-              )}
-              style={styles.deviceIcon}
-              resizeMode="contain"
-            />
-
-            <Text style={styles.deviceName}>
-              {motorEquipments[0]?.name ||
-                'Motor'}
-            </Text>
-
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={24}
-              color="#001133"
-            />
-
-          </TouchableOpacity>
-
-          <View style={styles.divider} /> */}
-
           {/* ================= SOLENOID ================= */}
 
           <TouchableOpacity
             style={styles.deviceItem}
             onPress={() =>
-              router.push(
-                '/desludging/solenoid'
-              )
+              router.push('/desludging/solenoid')
             }
           >
+            <View style={styles.deviceIconContainer}>
+              <Image
+                source={require('@/assets/images/solenoid.png')}
+                style={styles.deviceIconSmall}
+                resizeMode="contain"
+              />
+            </View>
 
-            <Image
-              source={require(
-                '@/assets/images/solenoid.png'
-              )}
-              style={styles.deviceIconSmall}
-              resizeMode="contain"
-            />
-
-            <View
-              style={styles.deviceInfo}
-            >
-
-              <Text
-                style={styles.deviceTitle}
-              >
-                {solenoidTypeName ||
-                  'Solenoid Valves'}
+            <View style={styles.deviceInfo}>
+              <Text style={styles.deviceTitle}>
+                {solenoidTypeName || 'Solenoid Valves'}
               </Text>
 
-              <Text
-                style={
-                  styles.deviceSubtitle
-                }
-              >
+              <Text style={styles.deviceSubtitle}>
                 {solenoidCount}{' '}
-                {solenoidCount === 1
-                  ? 'Valve'
-                  : 'Valves'}
+                {solenoidCount === 1 ? 'Valve' : 'Valves'}
               </Text>
-
             </View>
 
             <MaterialCommunityIcons
@@ -624,7 +620,6 @@ export default function SettingsScreen() {
               size={24}
               color="#111827"
             />
-
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -634,39 +629,26 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={styles.deviceItem}
             onPress={() =>
-              router.push(
-                '/desludging/inletpump'
-              )
+              router.push('/desludging/inletpump')
             }
           >
+            <View style={styles.deviceIconContainer}>
+              <Image
+                source={require('@/assets/images/inletpump.png')}
+                style={styles.inletPumpIcon}
+                resizeMode="contain"
+              />
+            </View>
 
-            <Image
-              source={require(
-                '@/assets/images/inletpump.png'
-              )}
-              style={[
-                styles.deviceIcon,
-                {
-                  width: 24,
-                  height: 24,
-                },
-              ]}
-              resizeMode="contain"
-            />
-
-            <View
-              style={
-                styles.settingTextContainer
-              }
-            >
-
-              <Text
-                style={styles.settingTitle}
-              >
-                {inletPumpTypeName ||
-                  'Inlet Pump'}
+            <View style={styles.deviceInfo}>
+              <Text style={styles.deviceTitle}>
+                {inletPumpTypeName || 'Inlet Pump'}
               </Text>
 
+              <Text style={styles.deviceSubtitle}>
+                {inletPumpCount}{' '}
+                {inletPumpCount === 1 ? 'Pump' : 'Pumps'}
+              </Text>
             </View>
 
             <MaterialCommunityIcons
@@ -674,7 +656,6 @@ export default function SettingsScreen() {
               size={24}
               color="#111827"
             />
-
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -687,26 +668,23 @@ export default function SettingsScreen() {
               router.push('/desludging/contactorsensors')
             }
           >
-
-            <Image
-              source={require('@/assets/images/contactor.png')}
-              style={styles.deviceIconSmall}
-              resizeMode="contain"
-            />
+            <View style={styles.deviceIconContainer}>
+              <Image
+                source={require('@/assets/images/contactor.png')}
+                style={styles.deviceIconSmall}
+                resizeMode="contain"
+              />
+            </View>
 
             <View style={styles.deviceInfo}>
-
               <Text style={styles.deviceTitle}>
                 {levelSensorTypeName || 'Level Sensor'}
               </Text>
 
               <Text style={styles.deviceSubtitle}>
                 {levelSensorCount}{' '}
-                {levelSensorCount === 1
-                  ? 'Sensor'
-                  : 'Sensors'}
+                {levelSensorCount === 1 ? 'Sensor' : 'Sensors'}
               </Text>
-
             </View>
 
             <MaterialCommunityIcons
@@ -714,42 +692,78 @@ export default function SettingsScreen() {
               size={24}
               color="#111827"
             />
-
           </TouchableOpacity>
+
+          <View style={styles.divider} />
 
           {/* ================= MOTOR ================= */}
 
           <TouchableOpacity
             style={styles.deviceItem}
             onPress={() =>
-              router.push(
-                '/desludging/motor1'
-              )
+              router.push('/desludging/motor1')
             }
           >
+            <View style={styles.deviceIconContainer}>
+              <Image
+                source={require('@/assets/images/motor.png')}
+                style={styles.deviceIcon}
+                resizeMode="contain"
+              />
+            </View>
 
-            <Image
-              source={require(
-                '@/assets/images/motor.png'
-              )}
-              style={styles.deviceIcon}
-              resizeMode="contain"
-            />
-
-            <Text style={styles.deviceName}>
-              {motorEquipments[0]?.name ||
-                'Motor'}
-            </Text>
+            <View style={styles.deviceInfo}>
+              <Text style={styles.deviceTitle}>
+                {motorEquipments[0]?.name || 'Motor'}
+              </Text>
+            </View>
 
             <MaterialCommunityIcons
               name="chevron-right"
               size={24}
-              color="#001133"
+              color="#111827"
             />
-
           </TouchableOpacity>
 
           <View style={styles.divider} />
+
+          {/* ================= COMPRESSOR ================= */}
+
+          <TouchableOpacity
+            style={styles.deviceItem}
+            onPress={() =>
+              router.push('/desludging/compressor')
+            }
+          >
+            <View style={styles.deviceIconContainer}>
+              <Image
+                source={require('@/assets/images/Compressor.png')}
+                style={styles.compressorIcon}
+                resizeMode="contain"
+              />
+            </View>
+
+            <View style={styles.deviceInfo}>
+              <Text style={styles.deviceTitle}>
+                {compressorEquipments[0]?.name ||
+                  compressorTypeName ||
+                  'Compressor'}
+              </Text>
+
+              <Text style={styles.deviceSubtitle}>
+                {compressorCount}{' '}
+                {compressorCount === 1
+                  ? 'Compressor'
+                  : 'Compressors'}
+              </Text>
+            </View>
+
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={24}
+              color="#111827"
+            />
+          </TouchableOpacity>
 
         </View>
 
@@ -873,10 +887,6 @@ export default function SettingsScreen() {
   );
 }
 
-// =========================================================
-// STYLES
-// =========================================================
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -996,28 +1006,40 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 
+  // ================= DEVICE STYLES =================
+
   deviceItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
+    minHeight: 76,
+  },
+
+  deviceIconContainer: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   deviceIcon: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
 
   deviceIconSmall: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
   },
 
-  deviceName: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#001133',
-    marginLeft: 12,
+  inletPumpIcon: {
+    width: 34,
+    height: 34,
+  },
+
+  compressorIcon: {
+    width: 80,
+    height: 80,
   },
 
   deviceInfo: {
@@ -1041,6 +1063,8 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#F3F4F6',
   },
+
+  // ================= ABOUT =================
 
   aboutRow: {
     flexDirection: 'row',
@@ -1072,6 +1096,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#10B981',
   },
+
+  // ================= MERGE =================
 
   mergeButton: {
     backgroundColor: '#14B8A6',

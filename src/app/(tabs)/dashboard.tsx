@@ -50,6 +50,10 @@ export default function DashboardScreen() {
     (stage) => stage.stage_type === 'MIXING'
   );
 
+  const desludgingStages = treatmentStages.filter(
+    (stage) => stage.stage_type === 'DESLUDGING'
+  );
+
   const screeningStages = treatmentStages.filter(
     (stage) =>
       stage.stage_type === 'TREATMENT' &&
@@ -507,7 +511,10 @@ export default function DashboardScreen() {
       // -----------------------------------------------------
       // DESLUDGING SYSTEM
       // -----------------------------------------------------
-      case 'Desludging System':
+      // case 'Desludging System':
+      //   router.push('/desludging/settings');
+      //   break;
+      case 'Desludging':
         router.push('/desludging/settings');
         break;
 
@@ -1466,33 +1473,76 @@ export default function DashboardScreen() {
                     )}
 
                   {/* =================================================
-                      DESLUDGING SETTINGS
-                  ================================================= */}
+    DESLUDGING SYSTEM
+================================================= */}
 
                   {item === 'Desludging System' &&
-                    expandedSystem ===
-                    'Desludging System' && (
-                      <TouchableOpacity
-                        style={styles.settingsMenuItem}
-                        onPress={() =>
-                          handleSettingsPress(
-                            'Desludging System'
-                          )
-                        }
-                        activeOpacity={0.7}
-                      >
-                        <MaterialCommunityIcons
-                          name="cog-outline"
-                          size={21}
-                          color="#159AA3"
-                        />
+                    expandedSystem === 'Desludging System' && (
 
-                        <Text
-                          style={styles.settingsMenuText}
-                        >
-                          Settings
-                        </Text>
-                      </TouchableOpacity>
+                      <View style={styles.dropdownContainer}>
+
+                        {desludgingStages.map((stage) => (
+
+                          <React.Fragment key={stage.id}>
+
+                            {/* DESLUDGING STAGE */}
+
+                            <TouchableOpacity
+                              style={styles.subSystemMenuItem}
+                              onPress={() =>
+                                handleSubSystemPress(stage.name)
+                              }
+                              activeOpacity={0.7}
+                            >
+
+                              <Text style={styles.subSystemMenuText}>
+                                {stage.name}
+                              </Text>
+
+                              <MaterialCommunityIcons
+                                name={
+                                  expandedSubSystem === stage.name
+                                    ? 'chevron-up'
+                                    : 'chevron-down'
+                                }
+                                size={19}
+                                color="#6B7280"
+                              />
+
+                            </TouchableOpacity>
+
+                            {/* DESLUDGING SETTINGS */}
+
+                            {expandedSubSystem === stage.name && (
+
+                              <TouchableOpacity
+                                style={styles.settingsMenuItem}
+                                onPress={() =>
+                                  handleSettingsPress(stage.name)
+                                }
+                                activeOpacity={0.7}
+                              >
+
+                                <MaterialCommunityIcons
+                                  name="cog-outline"
+                                  size={21}
+                                  color="#159AA3"
+                                />
+
+                                <Text style={styles.settingsMenuText}>
+                                  Settings
+                                </Text>
+
+                              </TouchableOpacity>
+
+                            )}
+
+                          </React.Fragment>
+
+                        ))}
+
+                      </View>
+
                     )}
                   {/* =================================================
     SCREENING SYSTEM
