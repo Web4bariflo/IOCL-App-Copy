@@ -426,7 +426,9 @@ export default function CompressorScreen() {
                 <TouchableOpacity
                     style={styles.backButton}
                     onPress={() =>
-                        router.navigate('/desludging/settings')
+                        router.canGoBack()
+                            ? router.back()
+                            : router.navigate('/desludging/settings')
                     }
                 >
                     <MaterialCommunityIcons
@@ -542,7 +544,7 @@ export default function CompressorScreen() {
                             />
 
                             <Text style={styles.startButtonText}>
-                                START COMPRESSOR
+                                START
                             </Text>
 
                         </TouchableOpacity>
@@ -561,7 +563,7 @@ export default function CompressorScreen() {
                             />
 
                             <Text style={styles.stopButtonText}>
-                                STOP COMPRESSOR
+                                STOP
                             </Text>
 
                         </TouchableOpacity>

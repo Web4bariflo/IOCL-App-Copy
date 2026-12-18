@@ -254,7 +254,14 @@ export default function ContactorSensorScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.navigate('/desludging/settings')}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.navigate('/desludging/settings')
+          }
+        >
           <MaterialCommunityIcons name="arrow-left" size={24} color="#1E3A8A" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>

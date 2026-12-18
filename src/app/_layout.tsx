@@ -179,6 +179,9 @@ export default function RootLayout() {
           <Stack.Screen name="desludging/motor2" options={{ headerShown: false }} />
           <Stack.Screen name="desludging/compressor" options={{ headerShown: false }} />
           <Stack.Screen name="desludging/auto" options={{ headerShown: false }} />
+          <Stack.Screen name="desludging/Dispenser" options={{ headerShown: false }} />
+          <Stack.Screen name="desludging/Intermediate" options={{ headerShown: false }} />
+          <Stack.Screen name="desludging/Mixingtank" options={{ headerShown: false }} />
 
           <Stack.Screen
             name="mixingtank"

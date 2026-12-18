@@ -518,6 +518,18 @@ export default function DashboardScreen() {
         router.push('/desludging/settings');
         break;
 
+      case 'Desludging Dispenser':
+        router.push('/desludging/Dispenser');
+        break;
+
+      case 'Desludging Intermediate':
+        router.push('/desludging/Intermediate');
+        break;
+
+      case 'Desludging Mixingtank':
+        router.push('/desludging/Mixingtank');
+        break;
+
       // -----------------------------------------------------
       // SCREENING TANK
       // -----------------------------------------------------
@@ -1511,29 +1523,118 @@ export default function DashboardScreen() {
 
                             </TouchableOpacity>
 
-                            {/* DESLUDGING SETTINGS */}
+                            {/* DESLUDGING SETTINGS & SUB-SYSTEMS */}
 
                             {expandedSubSystem === stage.name && (
 
-                              <TouchableOpacity
-                                style={styles.settingsMenuItem}
-                                onPress={() =>
-                                  handleSettingsPress(stage.name)
-                                }
-                                activeOpacity={0.7}
-                              >
+                              <>
+                                <TouchableOpacity
+                                  style={styles.settingsMenuItem}
+                                  onPress={() =>
+                                    handleSettingsPress(stage.name)
+                                  }
+                                  activeOpacity={0.7}
+                                >
 
-                                <MaterialCommunityIcons
-                                  name="cog-outline"
-                                  size={21}
-                                  color="#159AA3"
-                                />
+                                  <MaterialCommunityIcons
+                                    name="cog-outline"
+                                    size={21}
+                                    color="#159AA3"
+                                  />
 
-                                <Text style={styles.settingsMenuText}>
-                                  Settings
-                                </Text>
+                                  <Text style={styles.settingsMenuText}>
+                                    Settings
+                                  </Text>
 
-                              </TouchableOpacity>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  style={styles.desludgingSubMenuItem}
+                                  onPress={() =>
+                                    handleSettingsPress('Desludging Dispenser')
+                                  }
+                                  activeOpacity={0.7}
+                                >
+                                  <MaterialCommunityIcons
+                                    name="cube-outline"
+                                    size={21}
+                                    color="#159AA3"
+                                  />
+
+                                  <View style={styles.desludgingSubMenuTextContainer}>
+                                    <Text style={styles.desludgingSubMenuTitle}>
+                                      Dispenser System
+                                    </Text>
+                                    <Text style={styles.desludgingSubMenuSubtitle}>
+                                      D
+                                    </Text>
+                                  </View>
+
+                                  <MaterialCommunityIcons
+                                    name="chevron-right"
+                                    size={19}
+                                    color="#6B7280"
+                                  />
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  style={styles.desludgingSubMenuItem}
+                                  onPress={() =>
+                                    handleSettingsPress('Desludging Intermediate')
+                                  }
+                                  activeOpacity={0.7}
+                                >
+                                  <MaterialCommunityIcons
+                                    name="layers-outline"
+                                    size={21}
+                                    color="#159AA3"
+                                  />
+
+                                  <View style={styles.desludgingSubMenuTextContainer}>
+                                    <Text style={styles.desludgingSubMenuTitle}>
+                                      Intermediate Tank System
+                                    </Text>
+                                    <Text style={styles.desludgingSubMenuSubtitle}>
+                                      L1 & L2
+                                    </Text>
+                                  </View>
+
+                                  <MaterialCommunityIcons
+                                    name="chevron-right"
+                                    size={19}
+                                    color="#6B7280"
+                                  />
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  style={styles.desludgingSubMenuItem}
+                                  onPress={() =>
+                                    handleSettingsPress('Desludging Mixingtank')
+                                  }
+                                  activeOpacity={0.7}
+                                >
+                                  <MaterialCommunityIcons
+                                    name="cylinder"
+                                    size={21}
+                                    color="#159AA3"
+                                  />
+
+                                  <View style={styles.desludgingSubMenuTextContainer}>
+                                    <Text style={styles.desludgingSubMenuTitle}>
+                                      Mixing Tank System
+                                    </Text>
+                                    <Text style={styles.desludgingSubMenuSubtitle}>
+                                      L3 & L4
+                                    </Text>
+                                  </View>
+
+                                  <MaterialCommunityIcons
+                                    name="chevron-right"
+                                    size={19}
+                                    color="#6B7280"
+                                  />
+                                </TouchableOpacity>
+                              </>
 
                             )}
 
@@ -2337,6 +2438,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#159AA3',
     marginLeft: 12,
+  },
+
+  desludgingSubMenuItem: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 24,
+    paddingRight: 8,
+    paddingVertical: 8,
+    backgroundColor: '#F3FAFA',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5F2F2',
+  },
+
+  desludgingSubMenuTextContainer: {
+    flex: 1,
+    marginLeft: 12,
+  },
+
+  desludgingSubMenuTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+
+  desludgingSubMenuSubtitle: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
   },
 
   // FOOTER

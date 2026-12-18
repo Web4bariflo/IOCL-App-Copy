@@ -774,9 +774,9 @@ export default function SolenoidScreen() {
                 <TouchableOpacity
                     style={styles.backButton}
                     onPress={() =>
-                        router.navigate(
-                            '/desludging/settings'
-                        )
+                        router.canGoBack()
+                            ? router.back()
+                            : router.navigate('/desludging/settings')
                     }
                 >
                     <MaterialCommunityIcons
